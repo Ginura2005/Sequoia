@@ -4,20 +4,32 @@ import { StudentProfile, Booking } from '../models/types';
 interface ProfilePageProps {
   student: StudentProfile;
   activeBooking?: Booking;
+  isAuthenticated?: boolean;
+  onOpenAuth?: () => void;
+  onSignOut?: () => void;
   onNavigateToPass: () => void;
   onNavigateToBenefits: () => void;
   onNavigateToSavings: () => void;
   onNavigateToRewards: () => void;
+  onNavigateToPrivacy: () => void;
+  onNavigateToFaq: () => void;
+  onOpenFeedback: () => void;
   onViewBooking: (bookingId: string) => void;
 }
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({
   student,
   activeBooking,
+  isAuthenticated = false,
+  onOpenAuth,
+  onSignOut,
   onNavigateToPass,
   onNavigateToBenefits,
   onNavigateToSavings,
   onNavigateToRewards,
+  onNavigateToPrivacy,
+  onNavigateToFaq,
+  onOpenFeedback,
   onViewBooking,
 }) => {
   const [showPledgeModal, setShowPledgeModal] = useState(false);
@@ -45,29 +57,50 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onNavigateToPass}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant/40 hover:bg-white active:scale-95 transition-all"
-          >
-            <span className="material-symbols-outlined text-[16px] text-primary">qr_code_2</span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-              Pass
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider border border-outline-variant/40 hover:bg-error-container hover:text-on-error-container active:scale-95 transition-all"
+              >
+                Sign Out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="px-3 py-1.5 rounded-full bg-primary text-on-primary text-[11px] font-semibold uppercase tracking-wider shadow-sm hover:opacity-95 active:scale-95 transition-all flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[14px]">login</span>
+                <span>Sign In</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onNavigateToPass}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant/40 hover:bg-white active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-[16px] text-primary">qr_code_2</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                Pass
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="mt-3.5 space-y-0.5 relative z-10">
           <h1 className="font-serif text-2xl font-semibold text-on-surface tracking-tight">
             {student.name}
           </h1>
-          <p className="text-xs text-on-surface-variant">{student.university} · Undergraduate</p>
+          <p className="text-xs text-on-surface-variant">{student.university} · {student.memberId}</p>
         </div>
 
         <div className="mt-3 pt-2 flex items-center gap-2 relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/80 text-on-secondary-container text-xs font-semibold shadow-sm border border-secondary/20">
             <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
-            <span>Sequoia Plus Member · Active</span>
+            <span>Sequoia Plus Fellow · {isAuthenticated ? 'Cloud Synced' : 'Guest Mode'}</span>
           </div>
         </div>
       </div>
@@ -160,14 +193,46 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
         <button
           type="button"
-          onClick={onNavigateToSavings}
+          onClick={onOpenFeedback}
+          className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-surface-container-high transition-colors text-left"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center text-tertiary shadow-sm">
+              <span className="material-symbols-outlined text-[18px]">rate_review</span>
+            </div>
+            <span className="text-xs font-semibold text-on-surface">Audit Space &amp; Send Feedback</span>
+          </div>
+          <span className="material-symbols-outlined text-[18px] text-outline">chevron_right</span>
+        </button>
+
+        <div className="mx-4 h-px bg-outline-variant/30" />
+
+        <button
+          type="button"
+          onClick={onNavigateToFaq}
           className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-surface-container-high transition-colors text-left"
         >
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
-              <span className="material-symbols-outlined text-[18px]">savings</span>
+              <span className="material-symbols-outlined text-[18px]">help</span>
             </div>
-            <span className="text-xs font-semibold text-on-surface">Acoustic &amp; Study Savings History</span>
+            <span className="text-xs font-semibold text-on-surface">Frequently Asked Questions</span>
+          </div>
+          <span className="material-symbols-outlined text-[18px] text-outline">chevron_right</span>
+        </button>
+
+        <div className="mx-4 h-px bg-outline-variant/30" />
+
+        <button
+          type="button"
+          onClick={onNavigateToPrivacy}
+          className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-surface-container-high transition-colors text-left"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+              <span className="material-symbols-outlined text-[18px]">shield</span>
+            </div>
+            <span className="text-xs font-semibold text-on-surface">Privacy Policy &amp; Data Charter</span>
           </div>
           <span className="material-symbols-outlined text-[18px] text-outline">chevron_right</span>
         </button>
@@ -224,7 +289,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         <p className="uppercase tracking-widest font-semibold">
           SEQUOIA V2.4 · CINNAMON GARDENS CHAPTER
         </p>
-        <p>Preserving collegiate contemplative study since 2021</p>
+        <p>Connected to Firebase: sequoia-study</p>
       </div>
     </div>
   );

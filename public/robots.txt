@@ -1,0 +1,10 @@
+# Sequoia Study Network Robots Configuration
+User-agent: *
+Allow: /
+Allow: /#/*
+
+# Disallow private user states and active digital key endpoints from public scrapers
+Disallow: /#/*-key
+Disallow: /api/
+
+Sitemap: https://sequoia-study.web.app/sitemap.xml

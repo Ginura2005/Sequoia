@@ -1,0 +1,22 @@
+{
+  "short_name": "Sequoia",
+  "name": "Sequoia — Student Study Network",
+  "description": "Tactile sanctuary access, certified quiet carrels under 35dB, and collegiate concessions across Colombo.",
+  "icons": [
+    {
+      "src": "/assets/brand/sequoia-leaf.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/assets/brand/sequoia-leaf.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#fff8f6",
+  "theme_color": "#8B4637",
+  "display": "standalone",
+  "orientation": "portrait"
+}

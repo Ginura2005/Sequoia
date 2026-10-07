@@ -57,9 +57,24 @@
   - Production build recompiled cleanly with 0 TypeScript or lint errors.
   - Test suites verified (8/8 tests passing).
 
+- [x] **Phase 11 — Firebase Services, Security, SEO, Auth, & Live Hosting**:
+  - Connected live Firebase project `sequoia-study` (ID: `sequoia-study`, Project No: 553325307632).
+  - Authentications: Google Sign-In with popup + Email/Password registration & sign-in with auto-provisioned student IDs (`authService.ts`).
+  - Database: Native Cloud Firestore integration with offline/local fallback for bookings, student profiles, and peer audits (`dbService.ts`).
+  - Security & Rate Limiting: Token-bucket rate limiter for bookings, auth, and audits (`rateLimiter.ts`); input sanitization and XSS mitigation (`security.ts`); security headers (nosniff, SAMEORIGIN, Referrer-Policy, strict CSP) in `firebase.json`.
+  - Favicon & PWA: High-res leaf favicon, Apple Touch Icon, Web App Manifest (`manifest.json`).
+  - Crawler Handlings & SEO: `robots.txt`, XML sitemap (`sitemap.xml`), OpenGraph & Twitter Cards, Schema.org EducationalOrganization JSON-LD in `index.html`.
+  - Dynamic Page Namings: Dynamic `document.title` and meta tags for all 15 routes (`seo.ts`).
+  - Legal & Privacy Charter: Comprehensive student data privacy statement (`PrivacyPage.tsx`).
+  - FAQs: Interactive accordion answering pass, noise audit, pledge, and booking inquiries (`FaqPage.tsx`).
+  - Error Pages: Global React `ErrorBoundary` and 404 Uncharted Corridor screen (`NotFoundPage.tsx`).
+  - Peer Audits / Feedbacks: Interactive student acoustic rating modal (`FeedbackModal.tsx`) saving to Firestore `feedbacks`.
+  - Continuous Deployment: Added GitHub Actions merge workflow (`.github/workflows/firebase-hosting.yml`).
+  - Live Hosting: Deployed to Firebase Hosting at `https://sequoia-study.web.app`.
+
 ### 2. Current
-- Official Terracotta Leaf logo integrated across the entire web application.
-- Application is production-ready and running on `http://localhost:3000/`.
+- Deployed live on Firebase Hosting: **https://sequoia-study.web.app**
+- Local preview active: **http://localhost:3000/**
 
 ### 3. Blocked
 - None.

@@ -10,8 +10,12 @@ import {
   INITIAL_BOOKING,
 } from './data/seedData';
 import { Booking, StudentProfile } from './models/types';
+import { updateRouteMetadata } from './utils/seo';
+import { checkRateLimit } from './utils/rateLimiter';
+import { subscribeToAuth, logOut, syncUserProfile } from './services/authService';
+import { saveBookingToFirestore } from './services/dbService';
 
-// Pages
+// Pages & Modals
 import { HomePage } from './pages/HomePage';
 import { SpacesPage } from './pages/SpacesPage';
 import { SpaceDetailPage } from './pages/SpaceDetailPage';
@@ -24,8 +28,13 @@ import { BenefitDetailPage } from './pages/BenefitDetailPage';
 import { RewardsPage } from './pages/RewardsPage';
 import { SavingsPage } from './pages/SavingsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { FaqPage } from './pages/FaqPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { AuthModal } from './components/auth/AuthModal';
+import { FeedbackModal } from './components/common/FeedbackModal';
 
-type ViewRoute =
+export type ViewRoute =
   | 'home'
   | 'spaces'
   | 'space-detail'
@@ -37,7 +46,10 @@ type ViewRoute =
   | 'benefit-detail'
   | 'rewards'
   | 'savings'
-  | 'profile';
+  | 'profile'
+  | 'privacy'
+  | 'faq'
+  | 'not-found';
 
 export function App() {
   const [currentRoute, setCurrentRoute] = useState<ViewRoute>('home');
@@ -57,6 +69,11 @@ export function App() {
   const [spacesQuery, setSpacesQuery] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Authentication & Modals
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
+
   // Sync state to local storage
   useEffect(() => {
     localStorage.setItem('sequoia_student', JSON.stringify(student));
@@ -66,12 +83,49 @@ export function App() {
     localStorage.setItem('sequoia_active_booking', JSON.stringify(activeBooking));
   }, [activeBooking]);
 
+  // Firebase Auth State Listener
+  useEffect(() => {
+    const unsubscribe = subscribeToAuth(async (firebaseUser) => {
+      if (firebaseUser) {
+        setIsAuthenticated(true);
+        const profile = await syncUserProfile(firebaseUser);
+        setStudent(profile);
+      } else {
+        setIsAuthenticated(false);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Update Dynamic Document Title & SEO on route change
+  useEffect(() => {
+    updateRouteMetadata(currentRoute);
+  }, [currentRoute]);
+
   // Sync with browser URL hash
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace('#/', '').replace('#', '');
-      if (hash && ['home', 'spaces', 'pass', 'profile', 'check-in', 'benefits', 'rewards', 'savings'].includes(hash)) {
+      const validRoutes: ViewRoute[] = [
+        'home',
+        'spaces',
+        'space-detail',
+        'booking',
+        'booking-confirmation',
+        'check-in',
+        'pass',
+        'benefits',
+        'benefit-detail',
+        'rewards',
+        'savings',
+        'profile',
+        'privacy',
+        'faq',
+      ];
+      if (hash && validRoutes.includes(hash as ViewRoute)) {
         setCurrentRoute(hash as ViewRoute);
+      } else if (hash) {
+        setCurrentRoute('not-found');
       }
     };
 
@@ -107,23 +161,43 @@ export function App() {
 
   const showGlobalToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+    setTimeout(() => setToastMessage(null), 3800);
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await logOut();
+      setIsAuthenticated(false);
+      setStudent(INITIAL_STUDENT_PROFILE);
+      showGlobalToast('Signed out of Sequoia Fellowship.');
+    } catch (err) {
+      console.error('Sign-out error:', err);
+    }
   };
 
   // Determine which root tab is visually active
   const activeRootTab: RootTab = (() => {
     if (currentRoute === 'spaces' || currentRoute === 'space-detail' || currentRoute === 'booking') return 'spaces';
     if (currentRoute === 'pass' || currentRoute === 'benefits' || currentRoute === 'benefit-detail' || currentRoute === 'rewards') return 'pass';
-    if (currentRoute === 'profile' || currentRoute === 'savings') return 'profile';
+    if (currentRoute === 'profile' || currentRoute === 'savings' || currentRoute === 'privacy' || currentRoute === 'faq') return 'profile';
     return 'home';
   })();
 
   const currentVenue = SEED_VENUES.find((v) => v.id === selectedVenueId) || SEED_VENUES[0];
   const currentBenefit = SEED_BENEFITS.find((b) => b.id === selectedBenefitId) || SEED_BENEFITS[0];
 
-  // Booking confirmed handler
-  const handleBookingConfirmed = (newBooking: Booking) => {
+  // Booking confirmed handler with rate limiting & Firestore sync
+  const handleBookingConfirmed = async (newBooking: Booking) => {
+    const rateCheck = checkRateLimit('desk_booking', 5, 60000);
+    if (!rateCheck.allowed) {
+      showGlobalToast(`Booking limit reached. Please wait ${rateCheck.retryAfterSec}s.`);
+      return;
+    }
+
     setActiveBooking(newBooking);
+    // Persist to Firebase Firestore
+    await saveBookingToFirestore(newBooking, student.id);
+
     // Update student monthly savings
     setStudent((prev) => ({
       ...prev,
@@ -132,6 +206,7 @@ export function App() {
         monthlySavingsLkr: prev.stats.monthlySavingsLkr + newBooking.passSavingLkr,
       },
     }));
+
     showGlobalToast(`Reserved ${newBooking.venueName}! Saved LKR ${newBooking.passSavingLkr}.`);
     navigateTo('booking-confirmation');
   };
@@ -161,6 +236,7 @@ export function App() {
         totalPoints: Math.max(0, prev.stats.totalPoints - cost),
       },
     }));
+    showGlobalToast('Reward claimed! Presented to carrel attendant.');
   };
 
   // Check if current screen is a subpage that should show a back button
@@ -171,6 +247,9 @@ export function App() {
     'check-in',
     'benefit-detail',
     'savings',
+    'privacy',
+    'faq',
+    'not-found',
   ].includes(currentRoute);
 
   const getSubPageTitle = () => {
@@ -187,6 +266,12 @@ export function App() {
         return 'Student Concession';
       case 'savings':
         return 'Fellowship Savings';
+      case 'privacy':
+        return 'Privacy Charter';
+      case 'faq':
+        return 'Questions & Answers';
+      case 'not-found':
+        return 'Not Found';
       default:
         return 'Sequoia';
     }
@@ -212,12 +297,33 @@ export function App() {
           </div>
           <button
             onClick={() => setToastMessage(null)}
-            className="text-on-secondary-container/70 hover:text-on-secondary-container p-1"
+            className="text-on-secondary-container/70 hover:text-on-secondary-container p-1 cursor-pointer"
           >
             ✕
           </button>
         </div>
       )}
+
+      {/* Auth Modal for Google & Email/Password */}
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onAuthSuccess={(profile) => {
+          setStudent(profile);
+          setIsAuthenticated(true);
+          showGlobalToast(`Welcome, ${profile.name}!`);
+        }}
+      />
+
+      {/* Peer Feedback & Acoustic Audit Modal */}
+      <FeedbackModal
+        isOpen={showFeedbackModal}
+        onClose={() => setShowFeedbackModal(false)}
+        venueName={currentVenue.name}
+        venueId={currentVenue.id}
+        studentName={student.name}
+        onSuccess={(msg) => showGlobalToast(msg)}
+      />
 
       {/* Route Views */}
       {currentRoute === 'home' && (
@@ -332,14 +438,33 @@ export function App() {
         <ProfilePage
           student={student}
           activeBooking={activeBooking}
+          isAuthenticated={isAuthenticated}
+          onOpenAuth={() => setShowAuthModal(true)}
+          onSignOut={handleSignOut}
           onNavigateToPass={() => navigateTo('pass')}
           onNavigateToBenefits={() => navigateTo('benefits')}
           onNavigateToSavings={() => navigateTo('savings')}
           onNavigateToRewards={() => navigateTo('rewards')}
+          onNavigateToPrivacy={() => navigateTo('privacy')}
+          onNavigateToFaq={() => navigateTo('faq')}
+          onOpenFeedback={() => setShowFeedbackModal(true)}
           onViewBooking={(_bookingId) => navigateTo('booking-confirmation')}
         />
+      )}
+
+      {currentRoute === 'privacy' && (
+        <PrivacyPage onBack={handleBack} />
+      )}
+
+      {currentRoute === 'faq' && (
+        <FaqPage onBack={handleBack} />
+      )}
+
+      {currentRoute === 'not-found' && (
+        <NotFoundPage onBackToHome={() => navigateTo('home')} />
       )}
     </AppShell>
   );
 }
+
 export default App;
