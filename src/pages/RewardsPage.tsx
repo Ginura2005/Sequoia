@@ -1,0 +1,209 @@
+import React, { useState } from 'react';
+import { Reward, ScholasticRoutine } from '../models/types';
+
+interface RewardsPageProps {
+  currentPoints: number;
+  rewards: Reward[];
+  waysToEarn: ScholasticRoutine[];
+  onClaimReward: (rewardId: string, cost: number) => void;
+  onBack: () => void;
+}
+
+export const RewardsPage: React.FC<RewardsPageProps> = ({
+  currentPoints,
+  rewards,
+  waysToEarn,
+  onClaimReward,
+}) => {
+  const [claimedReward, setClaimedReward] = useState<string | null>(null);
+
+  const handleClaim = (reward: Reward) => {
+    if (currentPoints >= reward.pointsCost) {
+      onClaimReward(reward.id, reward.pointsCost);
+      setClaimedReward(reward.title);
+      setTimeout(() => setClaimedReward(null), 3500);
+    }
+  };
+
+  return (
+    <div className="flex flex-col w-full px-4 pt-2 pb-24 space-y-5">
+      {/* Editorial Header */}
+      <div className="flex items-center justify-between pt-2">
+        <div>
+          <span className="text-[10px] uppercase tracking-widest text-outline font-semibold">
+            Scholastic Registry
+          </span>
+          <h1 className="font-serif text-2xl font-semibold text-on-surface tracking-tight mt-0.5">
+            Your rewards.
+          </h1>
+        </div>
+        <div className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-primary shadow-inner">
+          <span className="material-symbols-outlined text-[18px]">history_edu</span>
+        </div>
+      </div>
+
+      {/* Hero Ledger Clay Plaque */}
+      <div className="relative w-full rounded-2xl bg-surface-container-high p-5 shadow-[0_8px_24px_-4px_rgba(52,38,32,0.08),0_2px_6px_-1px_rgba(52,38,32,0.04)] border border-outline-variant/40 overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-[1.5px] bg-surface-container-lowest/80 pointer-events-none" />
+        <div className="relative z-10 flex flex-col items-center text-center">
+          <div className="flex items-center gap-1.5 text-on-surface-variant text-[11px] uppercase tracking-wider font-semibold mb-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+            <span>Active Standing</span>
+          </div>
+
+          <div className="font-serif text-5xl font-semibold text-primary tracking-tight my-1 leading-none">
+            {currentPoints}
+          </div>
+
+          <div className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant font-bold">
+            Sequoia Points
+          </div>
+
+          {/* Progress Bar */}
+          <div className="w-full mt-4 space-y-1.5">
+            <div className="w-full h-2 rounded-full bg-surface-container-highest shadow-inner overflow-hidden p-[1px]">
+              <div
+                className="h-full rounded-full bg-primary-container transition-all duration-700"
+                style={{ width: `${Math.min(100, (currentPoints / 1000) * 100)}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-on-surface-variant px-1">
+              <span className="font-semibold text-on-surface">Fellow Scholar</span>
+              <span>{Math.max(0, 1000 - currentPoints)} points to next tier</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Claim Toast */}
+      {claimedReward && (
+        <div className="p-3 rounded-xl bg-secondary-container text-on-secondary-container flex items-center gap-2 text-xs font-medium animate-fade-in shadow-md">
+          <span className="material-symbols-outlined text-secondary text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+            verified
+          </span>
+          <span>Claimed {claimedReward}! Pass updated.</span>
+        </div>
+      )}
+
+      {/* Curated Rewards Section */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="font-serif text-lg font-semibold text-on-surface">Curated Rewards</h2>
+          <span className="text-[10px] text-outline uppercase tracking-wider">
+            {rewards.length} Available
+          </span>
+        </div>
+
+        {rewards.map((reward) => {
+          const isEligible = currentPoints >= reward.pointsCost;
+          const pointsNeeded = reward.pointsCost - currentPoints;
+
+          return (
+            <div
+              key={reward.id}
+              className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 shadow-sm space-y-3"
+            >
+              <div className="flex gap-3 items-start">
+                <div className="w-14 h-14 rounded-xl bg-surface-container flex-shrink-0 flex items-center justify-center text-primary shadow-inner">
+                  <span className="material-symbols-outlined text-[26px]">{reward.icon}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                        isEligible
+                          ? 'bg-secondary-container text-on-secondary-container'
+                          : 'bg-surface-container text-outline'
+                      }`}
+                    >
+                      {isEligible ? 'Eligible' : `${reward.pointsCost} pts`}
+                    </span>
+                    {!isEligible && (
+                      <span className="text-[10px] text-primary font-medium">
+                        {pointsNeeded} pts away
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-serif text-base font-semibold text-on-surface mt-1 truncate">
+                    {reward.title}
+                  </h3>
+                  <p className="text-xs text-on-surface-variant truncate">{reward.subtitle}</p>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-surface-container-highest/60 flex items-center justify-between">
+                <span className="text-[11px] text-outline flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px]">location_on</span>
+                  {reward.locationAccess}
+                </span>
+
+                {isEligible ? (
+                  <button
+                    type="button"
+                    onClick={() => handleClaim(reward)}
+                    className="px-4 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-sm hover:bg-primary-container active:scale-95 transition-all"
+                  >
+                    Claim pass
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1 text-[11px] text-outline font-medium px-3 py-1 rounded-full bg-surface-container">
+                    <span className="material-symbols-outlined text-[14px]">lock</span>
+                    <span>Locked</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Ways to Earn (Scholastic Routine) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="font-serif text-lg font-semibold text-on-surface">Ways to Earn</h2>
+          <span className="text-[10px] text-outline uppercase tracking-wider">
+            Scholastic Routine
+          </span>
+        </div>
+
+        {waysToEarn.map((routine) => (
+          <div
+            key={routine.id}
+            className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary shadow-inner">
+                <span className="material-symbols-outlined text-[20px]">{routine.icon}</span>
+              </div>
+              <div>
+                <h4 className="text-xs font-semibold text-on-surface">{routine.title}</h4>
+                <p className="text-[11px] text-on-surface-variant leading-tight">{routine.description}</p>
+              </div>
+            </div>
+            <span className="text-xs font-serif font-semibold text-primary bg-surface-container px-2.5 py-1 rounded-full border border-outline-variant/30">
+              +{routine.pointsReward} pts
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer Bylaw Stamp */}
+      <div className="text-center pt-2 pb-4 space-y-1 opacity-75">
+        <div className="w-5 h-5 mx-auto mb-1">
+          <svg viewBox="0 0 100 100" fill="none" className="w-full h-full opacity-60">
+            <path
+              d="M50 15C50 15 28 32 30 58C31.5 77 46 84 52 85C49 79 48 70 51 61C53.5 53 59 46 66 40C73 34 81 29 81 29C81 29 78 48 68 60C59.5 70 48 74 48 74C56 75 66 73 74 67C82 61 86 51 86 42C86 28 68 16 50 15Z"
+              fill="#8B4637"
+            />
+          </svg>
+        </div>
+        <p className="text-[10px] text-on-surface-variant max-w-[260px] mx-auto leading-relaxed">
+          Points reflect sustained scholastic dedication. Never expire while actively enrolled.
+        </p>
+        <span className="text-[9px] uppercase tracking-widest text-outline font-semibold block">
+          Chapter VII · Guild By-Laws
+        </span>
+      </div>
+    </div>
+  );
+};
