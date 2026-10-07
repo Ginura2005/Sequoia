@@ -10,6 +10,9 @@ interface AppShellProps {
   onBack?: () => void;
   hideNav?: boolean;
   rightAction?: React.ReactNode;
+  userName?: string;
+  isAuthenticated?: boolean;
+  onAuthClick?: () => void;
   children: React.ReactNode;
 }
 
@@ -21,6 +24,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   onBack,
   hideNav = false,
   rightAction,
+  userName,
+  isAuthenticated = false,
+  onAuthClick,
   children,
 }) => {
   return (
@@ -35,6 +41,9 @@ export const AppShell: React.FC<AppShellProps> = ({
           onBack={onBack}
           onProfileClick={() => onTabChange('profile')}
           rightAction={rightAction}
+          userName={userName}
+          isAuthenticated={isAuthenticated}
+          onAuthClick={onAuthClick}
         />
 
         {/* Main Content Area */}

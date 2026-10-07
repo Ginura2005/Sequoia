@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Booking } from '../models/types';
+import { ambientSound } from '../utils/audioMask';
 
 interface CheckInPageProps {
   booking: Booking;
@@ -12,19 +13,39 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
   onEndSession,
   onOrderPerk,
 }) => {
-  // Start with 6138 seconds (~01:42:18) matching Stitch design!
+  // Start with 6138 seconds (~01:42:18)
   const [seconds, setSeconds] = useState(6138);
   const [beaconTapped, setBeaconTapped] = useState(false);
   const [sessionActive, setSessionActive] = useState(true);
   const [showEndModal, setShowEndModal] = useState(false);
 
+  // Acoustic Decibel Simulation (subtle gentle micro-fluctuations between 34.2 and 36.8 dB)
+  const [liveDb, setLiveDb] = useState(35.4);
+
+  // Ambient sound masking state
+  const [soundMode, setSoundMode] = useState<'off' | 'library' | 'rain'>('off');
+  const [soundVolume, setSoundVolume] = useState(0.15);
+
   useEffect(() => {
     if (!sessionActive) return;
     const interval = setInterval(() => {
       setSeconds((prev) => prev + 1);
+      // Fluctuate decibel slightly every 2 seconds
+      setLiveDb((prev) => {
+        const delta = (Math.random() - 0.5) * 0.4;
+        const next = Math.round((prev + delta) * 10) / 10;
+        return Math.min(37.5, Math.max(34.0, next));
+      });
     }, 1000);
     return () => clearInterval(interval);
   }, [sessionActive]);
+
+  // Clean up sound on unmount
+  useEffect(() => {
+    return () => {
+      ambientSound.stop();
+    };
+  }, []);
 
   const formatTime = (totalSecs: number) => {
     const hrs = Math.floor(totalSecs / 3600)
@@ -42,11 +63,28 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
     setTimeout(() => setBeaconTapped(false), 400);
   };
 
+  const handleSoundToggle = (mode: 'library' | 'rain') => {
+    if (soundMode === mode) {
+      ambientSound.stop();
+      setSoundMode('off');
+    } else {
+      ambientSound.play(mode, soundVolume);
+      setSoundMode(mode);
+    }
+  };
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const vol = parseFloat(e.target.value);
+    setSoundVolume(vol);
+    ambientSound.setVolume(vol);
+  };
+
   const handleEndClick = () => {
     setShowEndModal(true);
   };
 
   const handleConfirmEnd = () => {
+    ambientSound.stop();
     setSessionActive(false);
     setShowEndModal(false);
     const minutes = Math.floor(seconds / 60);
@@ -55,7 +93,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
   };
 
   return (
-    <div className="flex flex-col w-full px-4 pt-2 pb-16 space-y-5">
+    <div className="flex flex-col w-full px-4 pt-2 pb-16 space-y-4">
       {/* Venue Location Badge */}
       <div className="flex items-center justify-center pt-2">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-low shadow-sm border border-outline-variant/30">
@@ -77,7 +115,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
       </div>
 
       {/* Central Tactile Debossed Beacon Disc */}
-      <div className="flex justify-center items-center my-3 relative">
+      <div className="flex justify-center items-center my-2 relative">
         {/* Ambient Rhythmic Pulse Waves */}
         <div
           className="absolute w-56 h-56 rounded-full bg-surface-container-highest/40 animate-ping pointer-events-none opacity-20"
@@ -90,7 +128,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
           type="button"
           onClick={handleBeaconClick}
           aria-label="NFC Desk Beacon Touchpoint"
-          className={`relative w-40 h-40 rounded-full bg-surface-container-low flex flex-col items-center justify-center shadow-[inset_0_4px_10px_rgba(52,38,32,0.12),inset_0_1px_2px_rgba(52,38,32,0.08),0_1px_0_rgba(255,255,255,0.8)] border border-surface-container-highest/60 transition-transform duration-200 active:scale-95 focus:outline-none ${
+          className={`relative w-36 h-36 rounded-full bg-surface-container-low flex flex-col items-center justify-center shadow-[inset_0_4px_10px_rgba(52,38,32,0.12),inset_0_1px_2px_rgba(52,38,32,0.08),0_1px_0_rgba(255,255,255,0.8)] border border-surface-container-highest/60 transition-transform duration-200 active:scale-95 focus:outline-none cursor-pointer ${
             beaconTapped ? 'scale-95' : ''
           }`}
         >
@@ -98,7 +136,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
           <div className="absolute inset-2 rounded-full shadow-[inset_0_2px_6px_rgba(52,38,32,0.08)] pointer-events-none" />
 
           {/* Leaf Emblem */}
-          <div className="w-12 h-12 flex items-center justify-center mb-1 drop-shadow-sm">
+          <div className="w-10 h-10 flex items-center justify-center mb-1 drop-shadow-sm">
             <img
               src="/assets/brand/sequoia-leaf.png"
               alt="Sequoia Leaf"
@@ -108,11 +146,11 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
 
           {/* Contactless symbol & status micro-label */}
           <div className="flex items-center gap-1 text-on-surface-variant">
-            <span className="material-symbols-outlined text-[16px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
+            <span className="material-symbols-outlined text-[15px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
               contactless
             </span>
             <span className="text-[10px] tracking-widest uppercase font-semibold text-outline">
-              Ready
+              Calibrated
             </span>
           </div>
         </button>
@@ -120,30 +158,103 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
 
       {/* Status Pill Strip */}
       <div className="flex justify-center">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface shadow-[0_4px_16px_rgba(52,38,32,0.06),inset_0_1.5px_0_rgba(255,255,255,0.7)] border border-surface-container-highest">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container text-on-surface shadow-[0_4px_16px_rgba(52,38,32,0.06),inset_0_1.5px_0_rgba(255,255,255,0.7)] border border-surface-container-highest">
           <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
           <span className="text-xs font-semibold text-on-surface">Desk checked in</span>
           <span className="text-outline-variant font-light">·</span>
-          <span className="text-xs font-medium text-secondary">Focus session active</span>
+          <span className="text-xs font-medium text-secondary">
+            {sessionActive ? 'Focus session active' : 'Session paused'}
+          </span>
         </div>
       </div>
 
-      {/* Quiet Editorial Focus Timer Module */}
-      <div className="w-full max-w-sm mx-auto bg-surface-container-low rounded-2xl p-5 text-center shadow-[0_8px_24px_-4px_rgba(52,38,32,0.06),0_2px_6px_-1px_rgba(52,38,32,0.03),inset_0_1.5px_0_rgba(255,255,255,0.65)] border border-outline-variant/30 space-y-1.5">
-        <div className="text-[10px] uppercase tracking-widest text-outline font-semibold">
-          Uninterrupted Reading Time
+      {/* Focus Timer & Live Acoustic Decibel Module */}
+      <div className="w-full max-w-sm mx-auto bg-surface-container-low rounded-2xl p-5 text-center shadow-[0_8px_24px_-4px_rgba(52,38,32,0.06),0_2px_6px_-1px_rgba(52,38,32,0.03),inset_0_1.5px_0_rgba(255,255,255,0.65)] border border-outline-variant/30 space-y-2">
+        <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-outline font-semibold px-2">
+          <span>Uninterrupted Reading Time</span>
+          <button
+            type="button"
+            onClick={() => setSessionActive(!sessionActive)}
+            className="text-primary hover:underline cursor-pointer"
+          >
+            {sessionActive ? 'Pause' : 'Resume'}
+          </button>
         </div>
+
         {/* Time string in classic serif styling */}
-        <div className="font-serif text-3xl font-light tracking-wider text-on-surface tabular-nums my-1 select-none">
+        <div className="font-serif text-3xl font-light tracking-wider text-on-surface tabular-nums select-none">
           {formatTime(seconds)}
         </div>
-        {/* Acoustic Baseline */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface-variant">
-          <span className="material-symbols-outlined text-[15px] text-secondary">graphic_eq</span>
+
+        {/* Live Acoustic Decibel Oscillating Baseline */}
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant/20 shadow-inner">
+          <div className="flex items-center gap-0.5 h-3">
+            <span className="w-0.5 h-3 bg-secondary rounded-full animate-pulse" />
+            <span className="w-0.5 h-2 bg-secondary rounded-full" />
+            <span className="w-0.5 h-2.5 bg-secondary rounded-full animate-pulse" />
+            <span className="w-0.5 h-1.5 bg-secondary rounded-full" />
+          </div>
           <span className="text-[11px]">
-            Session acoustic baseline: <strong className="font-semibold text-on-surface">36 dB (Quiet Archival)</strong>
+            Live acoustic level: <strong className="font-semibold text-on-surface">{liveDb} dB</strong> (Quiet Archival)
           </span>
         </div>
+      </div>
+
+      {/* Ambient Acoustic Masking Player */}
+      <div className="w-full max-w-sm mx-auto bg-surface-container rounded-2xl p-4 shadow-sm border border-outline-variant/30 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface">
+            <span className="material-symbols-outlined text-primary text-[18px]">headphones</span>
+            <span>Acoustic Sound Masking</span>
+          </div>
+          <span className="text-[10px] uppercase tracking-wider text-outline font-medium">
+            {soundMode === 'off' ? 'Muted' : 'Synthesized Active'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => handleSoundToggle('library')}
+            className={`py-2 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              soundMode === 'library'
+                ? 'bg-primary text-white shadow-sm'
+                : 'bg-surface-container-low text-on-surface hover:bg-surface-container-high border border-outline-variant/30'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">local_library</span>
+            <span>Brown Noise</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSoundToggle('rain')}
+            className={`py-2 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              soundMode === 'rain'
+                ? 'bg-secondary text-white shadow-sm'
+                : 'bg-surface-container-low text-on-surface hover:bg-surface-container-high border border-outline-variant/30'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">rainy</span>
+            <span>Gentle Rain</span>
+          </button>
+        </div>
+
+        {soundMode !== 'off' && (
+          <div className="flex items-center gap-2 pt-1">
+            <span className="material-symbols-outlined text-outline text-[14px]">volume_down</span>
+            <input
+              type="range"
+              min="0.02"
+              max="0.4"
+              step="0.01"
+              value={soundVolume}
+              onChange={handleVolumeChange}
+              className="w-full h-1 bg-outline-variant/40 rounded-lg appearance-none cursor-pointer accent-primary"
+            />
+            <span className="material-symbols-outlined text-outline text-[14px]">volume_up</span>
+          </div>
+        )}
       </div>
 
       {/* Control Actions */}
@@ -152,7 +263,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
           <button
             type="button"
             onClick={onOrderPerk}
-            className="w-full h-12 flex items-center justify-center gap-1.5 rounded-full bg-surface-container text-on-surface shadow-sm hover:bg-surface-container-high active:scale-95 transition-all border border-surface-container-highest text-xs font-semibold"
+            className="w-full h-12 flex items-center justify-center gap-1.5 rounded-full bg-surface-container text-on-surface shadow-sm hover:bg-surface-container-high active:scale-95 transition-all border border-surface-container-highest text-xs font-semibold cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px] text-tertiary">local_cafe</span>
             <span>Order drip tea</span>
@@ -161,7 +272,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
           <button
             type="button"
             onClick={handleEndClick}
-            className="w-full h-12 flex items-center justify-center gap-1.5 rounded-full bg-primary-container text-on-primary shadow-md hover:bg-primary active:scale-95 transition-all text-xs font-semibold"
+            className="w-full h-12 flex items-center justify-center gap-1.5 rounded-full bg-primary text-on-primary shadow-md hover:opacity-95 active:scale-95 transition-all text-xs font-semibold cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">stop_circle</span>
             <span>End session</span>
@@ -169,7 +280,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
         </div>
 
         <p className="text-center text-[10px] text-outline opacity-75 mt-1">
-          Notifications dampened. Haptics minimized for fellow fellows.
+          Haptics dampened. Silence respected for fellow scholars.
         </p>
       </div>
 
@@ -178,28 +289,28 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-xs p-5 rounded-2xl bg-surface shadow-2xl border border-surface-container-highest space-y-3.5 text-center">
             <div className="w-12 h-12 rounded-full bg-secondary-container text-secondary flex items-center justify-center mx-auto">
-              <span className="material-symbols-outlined text-[24px]">workspace_premium</span>
+              <span className="material-symbols-outlined text-[24px]">verified</span>
             </div>
             <h3 className="font-serif text-xl font-semibold text-on-surface">
               Conclude Focus Session?
             </h3>
             <p className="text-xs text-on-surface-variant leading-relaxed">
-              You logged <strong className="text-on-surface">{Math.floor(seconds / 60)} minutes</strong> of uninterrupted reading. You will be awarded <strong className="text-primary">+10 Sequoia Points</strong>.
+              You have completed <strong>{Math.floor(seconds / 60)} minutes</strong> of quiet study. You will be awarded <strong>+10 Sequoia Points</strong>.
             </p>
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setShowEndModal(false)}
-                className="py-2.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high"
+                className="flex-1 py-2.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface border border-outline-variant/40 hover:bg-surface-container-high active:scale-95 transition-all cursor-pointer"
               >
-                Keep Studying
+                Keep Reading
               </button>
               <button
                 type="button"
                 onClick={handleConfirmEnd}
-                className="py-2.5 rounded-full bg-primary text-xs font-semibold text-on-primary hover:bg-primary-container shadow-sm"
+                className="flex-1 py-2.5 rounded-full bg-primary text-xs font-semibold text-on-primary hover:opacity-95 shadow-md active:scale-95 transition-all cursor-pointer"
               >
-                Claim Points
+                End &amp; Claim
               </button>
             </div>
           </div>

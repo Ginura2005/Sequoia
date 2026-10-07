@@ -75,17 +75,26 @@ export const HomePage: React.FC<HomePageProps> = ({
           <FilterPill
             label="Silent"
             isActive={activeFilter === 'silent'}
-            onClick={() => setActiveFilter('silent')}
+            onClick={() => {
+              setActiveFilter('silent');
+              onNavigateToSpaces('silent');
+            }}
           />
           <FilterPill
             label="Group"
             isActive={activeFilter === 'group'}
-            onClick={() => setActiveFilter('group')}
+            onClick={() => {
+              setActiveFilter('group');
+              onNavigateToSpaces('collab');
+            }}
           />
           <FilterPill
             label="Open now"
             isActive={activeFilter === 'open-now'}
-            onClick={() => setActiveFilter('open-now')}
+            onClick={() => {
+              setActiveFilter('open-now');
+              onNavigateToSpaces('open-now');
+            }}
           />
         </div>
       </section>

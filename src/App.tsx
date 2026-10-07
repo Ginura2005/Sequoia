@@ -285,6 +285,9 @@ export function App() {
       onBack={handleBack}
       title={getSubPageTitle()}
       hideNav={currentRoute === 'check-in'}
+      userName={student.name}
+      isAuthenticated={isAuthenticated}
+      onAuthClick={() => setShowAuthModal(true)}
     >
       {/* Global Notification Toast */}
       {toastMessage && (

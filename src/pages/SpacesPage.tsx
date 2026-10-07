@@ -17,9 +17,10 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
   onBookVenue,
   initialQuery = '',
 }) => {
+  const isFilterParam = ['silent', 'open-now', 'hub', 'all'].includes(initialQuery.toLowerCase());
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
-  const [selectedFilter, setSelectedFilter] = useState<string>('all');
+  const [selectedFilter, setSelectedFilter] = useState<string>(isFilterParam ? initialQuery.toLowerCase() : 'all');
+  const [searchQuery, setSearchQuery] = useState(isFilterParam ? '' : initialQuery);
   const [selectedVenueId, setSelectedVenueId] = useState<string>(venues[0]?.id || 'venue-focus-room');
   const [userLocationGranted, setUserLocationGranted] = useState(false);
   const [showLocationAlert, setShowLocationAlert] = useState(false);

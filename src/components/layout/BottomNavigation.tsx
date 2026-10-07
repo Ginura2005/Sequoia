@@ -50,7 +50,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               type="button"
               onClick={() => onTabChange(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center min-w-[56px] min-h-[46px] px-3.5 py-1.5 rounded-full transition-all duration-200 select-none ${
+              className={`flex flex-col items-center justify-center min-w-[56px] min-h-[46px] px-3.5 py-1.5 rounded-full transition-all duration-200 select-none cursor-pointer ${
                 isActive
                   ? 'bg-primary-container text-on-primary shadow-[0_2px_8px_rgba(139,70,55,0.28)] -translate-y-0.5 scale-105'
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/50 active:scale-95'

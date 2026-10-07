@@ -12,10 +12,10 @@ export const BookingPage: React.FC<BookingPageProps> = ({
   onConfirmBooking,
 }) => {
   const [selectedDate, setSelectedDate] = useState<'today' | 'tomorrow' | 'thu'>('today');
+  const [hours, setHours] = useState<number>(3);
   const [selectedInterval, setSelectedInterval] = useState('09:00 – 12:00');
   const [selectedZone, setSelectedZone] = useState<'Deep Silence' | 'Quiet Collab'>('Deep Silence');
 
-  const hours = 3;
   const baseRateLkr = venue.pricing.walkInHourlyLkr * hours;
   const totalLkr = venue.pricing.passHourlyLkr * hours;
   const savingLkr = baseRateLkr - totalLkr;
@@ -41,6 +41,12 @@ export const BookingPage: React.FC<BookingPageProps> = ({
 
     onConfirmBooking(newBooking);
   };
+
+  const timeSlots = [
+    { label: '09:00 – 12:00', desc: 'Morning Quiet Block' },
+    { label: '13:00 – 16:00', desc: 'Afternoon Reading Block' },
+    { label: '17:00 – 20:00', desc: 'Evening Deep Study' },
+  ];
 
   return (
     <div className="flex flex-col w-full px-4 pt-2 pb-24 space-y-5">
@@ -91,10 +97,10 @@ export const BookingPage: React.FC<BookingPageProps> = ({
           <button
             type="button"
             onClick={() => setSelectedDate('today')}
-            className={`py-3 px-2 rounded-2xl text-center transition-all ${
+            className={`py-3 px-2 rounded-2xl text-center transition-all cursor-pointer ${
               selectedDate === 'today'
                 ? 'bg-surface-container-highest shadow-md text-on-surface border border-primary/20'
-                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30'
+                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30 hover:bg-surface-container'
             }`}
           >
             <span className="block text-[10px] uppercase text-outline">Today</span>
@@ -110,10 +116,10 @@ export const BookingPage: React.FC<BookingPageProps> = ({
           <button
             type="button"
             onClick={() => setSelectedDate('tomorrow')}
-            className={`py-3 px-2 rounded-2xl text-center transition-all ${
+            className={`py-3 px-2 rounded-2xl text-center transition-all cursor-pointer ${
               selectedDate === 'tomorrow'
                 ? 'bg-surface-container-highest shadow-md text-on-surface border border-primary/20'
-                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30'
+                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30 hover:bg-surface-container'
             }`}
           >
             <span className="block text-[10px] uppercase text-outline">Tomorrow</span>
@@ -129,10 +135,10 @@ export const BookingPage: React.FC<BookingPageProps> = ({
           <button
             type="button"
             onClick={() => setSelectedDate('thu')}
-            className={`py-3 px-2 rounded-2xl text-center transition-all ${
+            className={`py-3 px-2 rounded-2xl text-center transition-all cursor-pointer ${
               selectedDate === 'thu'
                 ? 'bg-surface-container-highest shadow-md text-on-surface border border-primary/20'
-                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30'
+                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30 hover:bg-surface-container'
             }`}
           >
             <span className="block text-[10px] uppercase text-outline">Thu</span>
@@ -147,37 +153,68 @@ export const BookingPage: React.FC<BookingPageProps> = ({
         </div>
       </div>
 
+      {/* Duration Selector */}
+      <div>
+        <div className="flex items-center justify-between mb-2 px-1">
+          <span className="text-[10px] uppercase tracking-widest text-on-surface-variant font-semibold">
+            Study Block Duration
+          </span>
+          <span className="text-xs font-semibold text-secondary">{hours} Hours Total</span>
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {[2, 3, 4, 6].map((h) => (
+            <button
+              key={h}
+              type="button"
+              onClick={() => setHours(h)}
+              className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                hours === h
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container border border-outline-variant/30'
+              }`}
+            >
+              {h} Hours
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Session Interval Choice */}
       <div>
         <div className="flex items-center justify-between mb-2 px-1">
           <span className="text-[10px] uppercase tracking-widest text-on-surface-variant font-semibold">
-            Session Interval
+            Time Slot
           </span>
-          <span className="text-xs font-semibold text-secondary">3 Hours Reserved</span>
+          <span className="text-xs font-medium text-outline">{selectedInterval}</span>
         </div>
-        <div className="p-3.5 rounded-2xl bg-surface-container-low shadow-sm border border-outline-variant/30 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary shadow-inner">
-              <span className="material-symbols-outlined text-[20px]">schedule</span>
-            </div>
-            <div>
-              <span className="block font-serif text-base font-semibold text-on-surface">
-                {selectedInterval}
+        <div className="space-y-1.5">
+          {timeSlots.map((slot) => (
+            <button
+              key={slot.label}
+              type="button"
+              onClick={() => setSelectedInterval(slot.label)}
+              className={`w-full p-3 rounded-2xl text-left flex items-center justify-between border transition-all cursor-pointer ${
+                selectedInterval === slot.label
+                  ? 'bg-surface-container border-primary/30 shadow-sm'
+                  : 'bg-surface-container-low border-outline-variant/30 hover:bg-surface-container/60'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <span className="material-symbols-outlined text-primary text-[20px]">schedule</span>
+                <div>
+                  <span className="font-serif text-sm font-semibold text-on-surface block leading-tight">
+                    {slot.label}
+                  </span>
+                  <span className="text-[11px] text-on-surface-variant">{slot.desc}</span>
+                </div>
+              </div>
+              <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                selectedInterval === slot.label ? 'border-primary bg-primary text-white text-[10px]' : 'border-outline-variant'
+              }`}>
+                {selectedInterval === slot.label ? '✓' : ''}
               </span>
-              <span className="block text-xs text-on-surface-variant">Morning Quiet Block</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              setSelectedInterval(
-                selectedInterval === '09:00 – 12:00' ? '14:00 – 17:00' : '09:00 – 12:00'
-              )
-            }
-            className="px-3.5 py-1.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors shadow-sm"
-          >
-            Adjust
-          </button>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -190,7 +227,7 @@ export const BookingPage: React.FC<BookingPageProps> = ({
           <button
             type="button"
             onClick={() => setSelectedZone('Deep Silence')}
-            className={`py-3 px-2 rounded-xl text-center transition-all flex flex-col items-center gap-0.5 ${
+            className={`py-3 px-2 rounded-xl text-center transition-all flex flex-col items-center gap-0.5 cursor-pointer ${
               selectedZone === 'Deep Silence'
                 ? 'bg-surface-container shadow-md text-on-surface'
                 : 'text-on-surface-variant hover:text-on-surface'
@@ -209,7 +246,7 @@ export const BookingPage: React.FC<BookingPageProps> = ({
           <button
             type="button"
             onClick={() => setSelectedZone('Quiet Collab')}
-            className={`py-3 px-2 rounded-xl text-center transition-all flex flex-col items-center gap-0.5 ${
+            className={`py-3 px-2 rounded-xl text-center transition-all flex flex-col items-center gap-0.5 cursor-pointer ${
               selectedZone === 'Quiet Collab'
                 ? 'bg-surface-container shadow-md text-on-surface'
                 : 'text-on-surface-variant hover:text-on-surface'
@@ -239,7 +276,7 @@ export const BookingPage: React.FC<BookingPageProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>Base Rate ({hours}h block)</span>
+          <span>Base Rate ({hours}h block @ LKR {venue.pricing.walkInHourlyLkr}/h)</span>
           <span className="text-on-surface">LKR {baseRateLkr}</span>
         </div>
 
@@ -248,7 +285,7 @@ export const BookingPage: React.FC<BookingPageProps> = ({
             <span className="material-symbols-outlined text-[15px]" style={{ fontVariationSettings: "'FILL' 1" }}>
               verified
             </span>{' '}
-            Sequoia Pass Saving
+            Sequoia Pass Saving ({venue.pricing.discountPercent}%)
           </span>
           <span>-LKR {savingLkr}</span>
         </div>
@@ -281,7 +318,7 @@ export const BookingPage: React.FC<BookingPageProps> = ({
       <button
         type="button"
         onClick={handleConfirm}
-        className="w-full py-4 px-6 rounded-full bg-secondary text-on-secondary font-semibold text-sm tracking-wide shadow-[0_8px_20px_rgba(85,98,76,0.28),inset_0_1.5px_0_rgba(255,255,255,0.35)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 hover:bg-[#47533f]"
+        className="w-full py-4 px-6 rounded-full bg-secondary text-on-secondary font-semibold text-sm tracking-wide shadow-[0_8px_20px_rgba(85,98,76,0.28),inset_0_1.5px_0_rgba(255,255,255,0.35)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 hover:bg-[#47533f] cursor-pointer"
       >
         <span>Confirm booking</span>
         <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
