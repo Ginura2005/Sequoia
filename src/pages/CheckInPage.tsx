@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Booking } from '../models/types';
 import { ambientSound } from '../utils/audioMask';
+import { haptics } from '../utils/haptics';
+import { acousticMeter, AcousticReading } from '../utils/acousticMeter';
 
 interface CheckInPageProps {
   booking: Booking;
@@ -16,34 +18,56 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
   // Start with 6138 seconds (~01:42:18)
   const [seconds, setSeconds] = useState(6138);
   const [beaconTapped, setBeaconTapped] = useState(false);
+  const [beaconFeedback, setBeaconFeedback] = useState<string | null>(null);
   const [sessionActive, setSessionActive] = useState(true);
   const [showEndModal, setShowEndModal] = useState(false);
 
-  // Acoustic Decibel Simulation (subtle gentle micro-fluctuations between 34.2 and 36.8 dB)
-  const [liveDb, setLiveDb] = useState(35.4);
+  // Acoustic Decibel Telemetry (Live mic or calibrated baseline)
+  const [useLiveMic, setUseLiveMic] = useState(false);
+  const [acousticReading, setAcousticReading] = useState<AcousticReading>({
+    db: 35.4,
+    isLiveMic: false,
+    statusText: 'Quiet Archival',
+  });
 
   // Ambient sound masking state
   const [soundMode, setSoundMode] = useState<'off' | 'library' | 'rain'>('off');
-  const [soundVolume, setSoundVolume] = useState(0.15);
+  const [soundVolume, setSoundVolume] = useState(() => {
+    const saved = localStorage.getItem('sequoia_sound_volume');
+    return saved ? parseFloat(saved) : 0.15;
+  });
 
+  // Focus timer interval
   useEffect(() => {
     if (!sessionActive) return;
     const interval = setInterval(() => {
       setSeconds((prev) => prev + 1);
-      // Fluctuate decibel slightly every 2 seconds
-      setLiveDb((prev) => {
-        const delta = (Math.random() - 0.5) * 0.4;
-        const next = Math.round((prev + delta) * 10) / 10;
-        return Math.min(37.5, Math.max(34.0, next));
-      });
     }, 1000);
     return () => clearInterval(interval);
   }, [sessionActive]);
 
-  // Clean up sound on unmount
+  // Decibel telemetry listener setup
+  useEffect(() => {
+    if (useLiveMic) {
+      acousticMeter.startLiveMicrophone((reading) => {
+        setAcousticReading(reading);
+      });
+    } else {
+      acousticMeter.startSimulatedTelemetry((reading) => {
+        setAcousticReading(reading);
+      });
+    }
+
+    return () => {
+      acousticMeter.stop();
+    };
+  }, [useLiveMic]);
+
+  // Clean up sound and mic on unmount
   useEffect(() => {
     return () => {
       ambientSound.stop();
+      acousticMeter.stop();
     };
   }, []);
 
@@ -58,9 +82,20 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
     return `${hrs}:${mins}:${secs}`;
   };
 
-  const handleBeaconClick = () => {
+  const handleBeaconClick = async () => {
     setBeaconTapped(true);
-    setTimeout(() => setBeaconTapped(false), 400);
+    const result = await haptics.scanNfcBeacon('SEQ-14');
+    setBeaconFeedback(
+      result.isRealNfc
+        ? `NFC tag registered! Beacon #${result.serial}`
+        : 'Carrel beacon calibrated · 528Hz Solfeggio focus resonance synchronized'
+    );
+    setTimeout(() => setBeaconTapped(false), 500);
+    setTimeout(() => setBeaconFeedback(null), 3800);
+  };
+
+  const toggleLiveMic = async () => {
+    setUseLiveMic(!useLiveMic);
   };
 
   const handleSoundToggle = (mode: 'library' | 'rain') => {
@@ -77,6 +112,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
     const vol = parseFloat(e.target.value);
     setSoundVolume(vol);
     ambientSound.setVolume(vol);
+    localStorage.setItem('sequoia_sound_volume', vol.toString());
   };
 
   const handleEndClick = () => {
@@ -156,6 +192,13 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
         </button>
       </div>
 
+      {/* Beacon Haptic & Calibration Toast Feedback */}
+      {beaconFeedback && (
+        <div className="mx-auto max-w-xs p-2.5 rounded-xl bg-secondary-container text-on-secondary-container text-xs font-semibold text-center shadow-md animate-fade-in border border-secondary/30">
+          {beaconFeedback}
+        </div>
+      )}
+
       {/* Status Pill Strip */}
       <div className="flex justify-center">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container text-on-surface shadow-[0_4px_16px_rgba(52,38,32,0.06),inset_0_1.5px_0_rgba(255,255,255,0.7)] border border-surface-container-highest">
@@ -186,17 +229,35 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
           {formatTime(seconds)}
         </div>
 
-        {/* Live Acoustic Decibel Oscillating Baseline */}
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant/20 shadow-inner">
-          <div className="flex items-center gap-0.5 h-3">
-            <span className="w-0.5 h-3 bg-secondary rounded-full animate-pulse" />
-            <span className="w-0.5 h-2 bg-secondary rounded-full" />
-            <span className="w-0.5 h-2.5 bg-secondary rounded-full animate-pulse" />
-            <span className="w-0.5 h-1.5 bg-secondary rounded-full" />
+        {/* Live Acoustic Decibel Oscillating Baseline & Switcher */}
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant/20 shadow-inner">
+            <div className="flex items-center gap-0.5 h-3">
+              <span className={`w-0.5 h-3 rounded-full animate-pulse ${acousticReading.isLiveMic ? 'bg-primary' : 'bg-secondary'}`} />
+              <span className={`w-0.5 h-2 rounded-full ${acousticReading.isLiveMic ? 'bg-primary' : 'bg-secondary'}`} />
+              <span className={`w-0.5 h-2.5 rounded-full animate-pulse ${acousticReading.isLiveMic ? 'bg-primary' : 'bg-secondary'}`} />
+              <span className={`w-0.5 h-1.5 rounded-full ${acousticReading.isLiveMic ? 'bg-primary' : 'bg-secondary'}`} />
+            </div>
+            <span className="text-[11px]">
+              {acousticReading.isLiveMic ? 'Live Mic: ' : 'Calibrated: '}
+              <strong className="font-semibold text-on-surface">{acousticReading.db} dB</strong> ({acousticReading.statusText})
+            </span>
           </div>
-          <span className="text-[11px]">
-            Live acoustic level: <strong className="font-semibold text-on-surface">{liveDb} dB</strong> (Quiet Archival)
-          </span>
+
+          <button
+            type="button"
+            onClick={toggleLiveMic}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold border transition-all cursor-pointer ${
+              useLiveMic
+                ? 'bg-primary text-white border-primary/30 shadow-sm'
+                : 'bg-surface-container text-outline hover:text-on-surface border-outline-variant/40'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[13px]">
+              {useLiveMic ? 'mic' : 'mic_off'}
+            </span>
+            <span>{useLiveMic ? 'Live Mic Meter Active' : 'Switch to Live Mic Meter'}</span>
+          </button>
         </div>
       </div>
 

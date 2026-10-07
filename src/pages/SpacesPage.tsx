@@ -3,6 +3,12 @@ import { Venue } from '../models/types';
 import { CertificationBadge } from '../components/common/CertificationBadge';
 import { AcousticBadge } from '../components/common/AcousticBadge';
 import { FilterPill } from '../components/common/FilterPill';
+import {
+  calculateHaversineDistanceKm,
+  getCurrentUserLocation,
+  projectGpsToMapCanvas,
+  GeoCoordinates,
+} from '../utils/geo';
 
 interface SpacesPageProps {
   venues: Venue[];
@@ -24,6 +30,23 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
   const [selectedVenueId, setSelectedVenueId] = useState<string>(venues[0]?.id || 'venue-focus-room');
   const [userLocationGranted, setUserLocationGranted] = useState(false);
   const [showLocationAlert, setShowLocationAlert] = useState(false);
+  const [userLocation, setUserLocation] = useState<GeoCoordinates | null>(null);
+  const [userMapPos, setUserMapPos] = useState<{ mapX: number; mapY: number } | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string>('');
+
+  // Calculate live Haversine distances for each venue
+  const venueDistances = React.useMemo(() => {
+    const map = new Map<string, number>();
+    venues.forEach((v) => {
+      if (userLocation) {
+        const d = calculateHaversineDistanceKm(userLocation, v.coordinates);
+        map.set(v.id, d);
+      } else {
+        map.set(v.id, v.distanceKm);
+      }
+    });
+    return map;
+  }, [venues, userLocation]);
 
   // Filter venues based on query and filter pill
   const filteredVenues = venues.filter((v) => {
@@ -43,25 +66,20 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
 
   const selectedVenue = venues.find((v) => v.id === selectedVenueId) || venues[0];
 
-  const handleRecenter = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        () => {
-          setUserLocationGranted(true);
-          setShowLocationAlert(true);
-          setTimeout(() => setShowLocationAlert(false), 3000);
-        },
-        () => {
-          // Graceful fallback without crashing
-          setUserLocationGranted(false);
-          setShowLocationAlert(true);
-          setTimeout(() => setShowLocationAlert(false), 3000);
-        }
-      );
-    } else {
-      setShowLocationAlert(true);
-      setTimeout(() => setShowLocationAlert(false), 3000);
-    }
+  const handleRecenter = async () => {
+    const { coords, isRealGps } = await getCurrentUserLocation();
+    setUserLocation(coords);
+    setUserLocationGranted(isRealGps);
+    const canvasPos = projectGpsToMapCanvas(coords);
+    setUserMapPos(canvasPos);
+
+    setShowLocationAlert(true);
+    setStatusMessage(
+      isRealGps
+        ? `GPS coordinates calibrated (Lat: ${coords.lat.toFixed(4)}, Lng: ${coords.lng.toFixed(4)}). Distances updated!`
+        : 'Centered to Colombo 07 University Corridor baseline coordinates'
+    );
+    setTimeout(() => setShowLocationAlert(false), 3500);
   };
 
   return (
@@ -158,11 +176,7 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
         <div className="absolute top-28 left-4 right-4 z-40 p-2.5 rounded-xl bg-surface-container-high/95 backdrop-blur-md border border-outline-variant/60 shadow-lg flex items-center justify-between text-xs text-on-surface animate-fade-in">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[18px]">my_location</span>
-            <span>
-              {userLocationGranted
-                ? 'Centered to current Sri Lankan district: Colombo 07'
-                : 'Using safe Colombo urban corridor coordinates'}
-            </span>
+            <span className="text-[11px] leading-snug">{statusMessage}</span>
           </div>
           <button onClick={() => setShowLocationAlert(false)} className="text-outline hover:text-on-surface">
             ✕
@@ -295,6 +309,22 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
             );
           })}
 
+          {/* Live User Location Pin */}
+          {userMapPos && (
+            <div
+              style={{ top: `${userMapPos.mapY}px`, left: `${userMapPos.mapX}px` }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none"
+            >
+              <div className="w-6 h-6 rounded-full bg-primary/25 animate-ping absolute -inset-1" />
+              <div className="relative w-4 h-4 rounded-full bg-primary border-2 border-white shadow-lg flex items-center justify-center">
+                <div className="w-1.5 h-1.5 rounded-full bg-white" />
+              </div>
+              <span className="absolute top-4 -left-7 px-1.5 py-0.5 rounded-md bg-surface text-[9px] font-bold text-primary shadow-sm border border-outline-variant/40 whitespace-nowrap">
+                You are here
+              </span>
+            </div>
+          )}
+
           {/* Recenter & Layer Floating Controls */}
           <div className="absolute right-4 top-4 z-20 flex flex-col gap-2">
             <button
@@ -323,7 +353,7 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
                     </h2>
                     <p className="text-xs text-outline mt-0.5 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">near_me</span>
-                      {selectedVenue.district} · {selectedVenue.distanceKm} km away
+                      {selectedVenue.district} · {venueDistances.get(selectedVenue.id) ?? selectedVenue.distanceKm} km away
                     </p>
                   </div>
 
@@ -411,7 +441,7 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
                       </h3>
                       <p className="text-xs text-outline flex items-center gap-1 mt-0.5">
                         <span className="material-symbols-outlined text-[14px]">location_on</span>
-                        {venue.district} · {venue.distanceKm} km
+                        {venue.district} · {venueDistances.get(venue.id) ?? venue.distanceKm} km
                       </p>
                     </div>
                     <AcousticBadge decibels={venue.auditInfo.acousticDb} size="sm" />

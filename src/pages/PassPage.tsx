@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { StudentProfile } from '../models/types';
+import { downloadDigitalWalletPass } from '../utils/walletPass';
+import { haptics } from '../utils/haptics';
 
 interface PassPageProps {
   student: StudentProfile;
@@ -15,6 +17,15 @@ export const PassPage: React.FC<PassPageProps> = ({
   onNavigateToSavings,
 }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showCredentialModal, setShowCredentialModal] = useState(false);
+  const [selectedEntitlement, setSelectedEntitlement] = useState<{
+    id: string;
+    title: string;
+    subtitle: string;
+    badge: string;
+    icon: string;
+  } | null>(null);
+  const [nfcBroadcasting, setNfcBroadcasting] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string) => {
@@ -39,6 +50,24 @@ export const PassPage: React.FC<PassPageProps> = ({
     if (!cardRef.current) return;
     cardRef.current.style.transform =
       'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+  };
+
+  const handleQrWellClick = () => {
+    haptics.vibrate([30, 40, 50]);
+    haptics.playCalibrationChime(528, 0.6);
+    setShowCredentialModal(true);
+  };
+
+  const handleAddToWallet = () => {
+    downloadDigitalWalletPass(student);
+    showToast(`Pass credential downloaded · Ready for Apple & Google Wallet`);
+  };
+
+  const handleBroadcastNfc = async () => {
+    setNfcBroadcasting(true);
+    await haptics.scanNfcBeacon(student.memberId);
+    setNfcBroadcasting(false);
+    showToast(`NFC Beacon transmitted for Fellow ${student.name}`);
   };
 
   return (
@@ -137,9 +166,9 @@ export const PassPage: React.FC<PassPageProps> = ({
             {/* Recessed Ceramic QR Well with Tap Interaction */}
             <button
               type="button"
-              onClick={() => showToast('NFC Beacon Active · Tap card reader to authenticate entry')}
-              className="group flex-shrink-0 flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low shadow-[inset_0_2px_4px_rgba(52,38,32,0.09),0_1px_0_rgba(255,255,255,0.7)] border border-surface-container-highest active:scale-95 transition-all text-left"
-              title="Tap to test NFC access"
+              onClick={handleQrWellClick}
+              className="group flex-shrink-0 flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low shadow-[inset_0_2px_4px_rgba(52,38,32,0.09),0_1px_0_rgba(255,255,255,0.7)] border border-surface-container-highest active:scale-95 transition-all text-left cursor-pointer"
+              title="Tap to view verifiable credential"
             >
               {/* Minimalist Vector QR Code */}
               <div className="w-20 h-20 bg-surface-container-lowest p-1 rounded-lg border border-outline-variant/30 flex items-center justify-center">
@@ -195,8 +224,8 @@ export const PassPage: React.FC<PassPageProps> = ({
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
-          onClick={() => showToast('Pass credential synced to Apple / Google Wallet')}
-          className="flex items-center justify-center gap-2 py-3 px-3 rounded-full bg-surface-container-highest text-on-surface text-xs font-semibold shadow-sm hover:bg-surface-container active:scale-95 transition-all border border-outline-variant/40"
+          onClick={handleAddToWallet}
+          className="flex items-center justify-center gap-2 py-3 px-3 rounded-full bg-surface-container-highest text-on-surface text-xs font-semibold shadow-sm hover:bg-surface-container active:scale-95 transition-all border border-outline-variant/40 cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px] text-primary">account_balance_wallet</span>
           <span>Add to Wallet</span>

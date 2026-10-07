@@ -12,6 +12,7 @@ import {
 import { Booking, StudentProfile } from './models/types';
 import { updateRouteMetadata } from './utils/seo';
 import { checkRateLimit } from './utils/rateLimiter';
+import { openNavigationDirections } from './utils/geo';
 import { subscribeToAuth, logOut, syncUserProfile } from './services/authService';
 import { saveBookingToFirestore } from './services/dbService';
 
@@ -385,7 +386,10 @@ export function App() {
           venue={currentVenue}
           onBack={handleBack}
           onBook={() => navigateTo('booking')}
-          onDirections={() => showGlobalToast(`Directions opened for ${currentVenue.address}`)}
+          onDirections={() => {
+            openNavigationDirections(currentVenue.coordinates, currentVenue.address);
+            showGlobalToast(`Opening route to ${currentVenue.name}...`);
+          }}
         />
       )}
 

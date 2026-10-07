@@ -39,6 +39,13 @@ export const INITIAL_STUDENT_PROFILE: StudentProfile = {
       icon: 'meeting_room',
     },
   ],
+  referralCode: 'FELLOW-MAYA-8492',
+  settings: {
+    liveMicMeter: false,
+    hapticsEnabled: true,
+    ambientAutoPlay: false,
+    notificationsEnabled: false,
+  },
 };
 
 export const INITIAL_BOOKING: Booking = {

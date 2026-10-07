@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Booking } from '../models/types';
+import { downloadBookingCalendarFile } from '../utils/walletPass';
 
 interface BookingConfirmPageProps {
   booking: Booking;
@@ -21,6 +22,8 @@ export const BookingConfirmPage: React.FC<BookingConfirmPageProps> = ({
   };
 
   const handleAddToWallet = () => {
+    // Generate and download standard .ics calendar pass with geolocated carrel details
+    downloadBookingCalendarFile(booking);
     setWalletAdded(true);
     setTimeout(() => setWalletAdded(false), 3500);
   };

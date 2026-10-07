@@ -11,22 +11,67 @@ export const BookingPage: React.FC<BookingPageProps> = ({
   venue,
   onConfirmBooking,
 }) => {
-  const [selectedDate, setSelectedDate] = useState<'today' | 'tomorrow' | 'thu'>('today');
+  const [selectedDateKey, setSelectedDateKey] = useState<'today' | 'tomorrow' | 'day3'>('today');
   const [hours, setHours] = useState<number>(3);
-  const [selectedInterval, setSelectedInterval] = useState('09:00 – 12:00');
   const [selectedZone, setSelectedZone] = useState<'Deep Silence' | 'Quiet Collab'>('Deep Silence');
+
+  // Dynamically generate real dates starting today
+  const availableDates = React.useMemo(() => {
+    const today = new Date();
+    const tomorrow = new Date();
+    tomorrow.setDate(today.getDate() + 1);
+    const dayAfter = new Date();
+    dayAfter.setDate(today.getDate() + 2);
+
+    const formatShort = (d: Date) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+    const formatDayName = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short' });
+
+    return [
+      { key: 'today' as const, label: 'Today', dateDisplay: formatShort(today), fullStr: `Today, ${formatShort(today)}` },
+      { key: 'tomorrow' as const, label: 'Tomorrow', dateDisplay: formatShort(tomorrow), fullStr: `Tomorrow, ${formatShort(tomorrow)}` },
+      { key: 'day3' as const, label: formatDayName(dayAfter), dateDisplay: formatShort(dayAfter), fullStr: `${formatDayName(dayAfter)}, ${formatShort(dayAfter)}` },
+    ];
+  }, []);
+
+  // Dynamically compute intervals adapted to chosen hours duration
+  const timeSlots = React.useMemo(() => {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return [
+      {
+        label: `09:00 – ${pad(9 + hours)}:00`,
+        desc: 'Morning Quiet Block',
+      },
+      {
+        label: `13:00 – ${pad(13 + hours)}:00`,
+        desc: 'Afternoon Reading Block',
+      },
+      {
+        label: `17:00 – ${pad(17 + hours)}:00`,
+        desc: 'Evening Deep Study',
+      },
+    ];
+  }, [hours]);
+
+  const [selectedInterval, setSelectedInterval] = useState(timeSlots[0].label);
+
+  // Sync selected interval whenever duration hours changes
+  React.useEffect(() => {
+    setSelectedInterval(timeSlots[0].label);
+  }, [hours, timeSlots]);
 
   const baseRateLkr = venue.pricing.walkInHourlyLkr * hours;
   const totalLkr = venue.pricing.passHourlyLkr * hours;
   const savingLkr = baseRateLkr - totalLkr;
 
   const handleConfirm = () => {
+    const currentDateObj = availableDates.find((d) => d.key === selectedDateKey) || availableDates[0];
+
     const newBooking: Booking = {
       id: `bk-${Date.now().toString().slice(-5)}`,
       venueId: venue.id,
       venueName: `${venue.name} — ${venue.district}`,
       district: venue.district,
-      dateStr: selectedDate === 'today' ? 'Today, 22 Oct' : selectedDate === 'tomorrow' ? 'Tomorrow, 23 Oct' : 'Thu, 24 Oct',
+      dateStr: currentDateObj.fullStr,
       timeSlot: selectedInterval,
       hours,
       zone: selectedZone,
@@ -41,12 +86,6 @@ export const BookingPage: React.FC<BookingPageProps> = ({
 
     onConfirmBooking(newBooking);
   };
-
-  const timeSlots = [
-    { label: '09:00 – 12:00', desc: 'Morning Quiet Block' },
-    { label: '13:00 – 16:00', desc: 'Afternoon Reading Block' },
-    { label: '17:00 – 20:00', desc: 'Evening Deep Study' },
-  ];
 
   return (
     <div className="flex flex-col w-full px-4 pt-2 pb-24 space-y-5">
@@ -94,62 +133,27 @@ export const BookingPage: React.FC<BookingPageProps> = ({
           Select Date
         </span>
         <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedDate('today')}
-            className={`py-3 px-2 rounded-2xl text-center transition-all cursor-pointer ${
-              selectedDate === 'today'
-                ? 'bg-surface-container-highest shadow-md text-on-surface border border-primary/20'
-                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30 hover:bg-surface-container'
-            }`}
-          >
-            <span className="block text-[10px] uppercase text-outline">Today</span>
-            <span
-              className={`block font-serif text-lg font-semibold mt-0.5 ${
-                selectedDate === 'today' ? 'text-primary' : 'text-on-surface'
+          {availableDates.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setSelectedDateKey(item.key)}
+              className={`py-3 px-2 rounded-2xl text-center transition-all cursor-pointer ${
+                selectedDateKey === item.key
+                  ? 'bg-surface-container-highest shadow-md text-on-surface border border-primary/20'
+                  : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30 hover:bg-surface-container'
               }`}
             >
-              22 Oct
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedDate('tomorrow')}
-            className={`py-3 px-2 rounded-2xl text-center transition-all cursor-pointer ${
-              selectedDate === 'tomorrow'
-                ? 'bg-surface-container-highest shadow-md text-on-surface border border-primary/20'
-                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30 hover:bg-surface-container'
-            }`}
-          >
-            <span className="block text-[10px] uppercase text-outline">Tomorrow</span>
-            <span
-              className={`block font-serif text-lg font-semibold mt-0.5 ${
-                selectedDate === 'tomorrow' ? 'text-primary' : 'text-on-surface'
-              }`}
-            >
-              23 Oct
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedDate('thu')}
-            className={`py-3 px-2 rounded-2xl text-center transition-all cursor-pointer ${
-              selectedDate === 'thu'
-                ? 'bg-surface-container-highest shadow-md text-on-surface border border-primary/20'
-                : 'bg-surface-container-low text-on-surface-variant shadow-sm border border-outline-variant/30 hover:bg-surface-container'
-            }`}
-          >
-            <span className="block text-[10px] uppercase text-outline">Thu</span>
-            <span
-              className={`block font-serif text-lg font-semibold mt-0.5 ${
-                selectedDate === 'thu' ? 'text-primary' : 'text-on-surface'
-              }`}
-            >
-              24 Oct
-            </span>
-          </button>
+              <span className="block text-[10px] uppercase text-outline">{item.label}</span>
+              <span
+                className={`block font-serif text-lg font-semibold mt-0.5 ${
+                  selectedDateKey === item.key ? 'text-primary' : 'text-on-surface'
+                }`}
+              >
+                {item.dateDisplay}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 

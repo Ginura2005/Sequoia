@@ -76,6 +76,14 @@ export interface StudentProfile {
     badge: string;
     icon: string;
   }[];
+  pledgeAffirmedAt?: string;
+  referralCode?: string;
+  settings?: {
+    liveMicMeter: boolean;
+    hapticsEnabled: boolean;
+    ambientAutoPlay: boolean;
+    notificationsEnabled: boolean;
+  };
 }
 
 export interface Booking {
