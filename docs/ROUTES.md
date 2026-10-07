@@ -14,6 +14,10 @@
 | `/rewards` | `RewardsPage` | "Your rewards." · Points balance (780 pts), progress bar, curated rewards | `Pass` |
 | `/savings` | `SavingsPage` | Scholastic Value Ledger · LKR 2,340 saved, "Your Pass paid for itself" | `Profile` |
 | `/profile` | `ProfilePage` | Scholar ID, membership tier, active bookings, saved spaces, study history | `Profile` |
+| `/privacy` | `PrivacyPage` | Student Data Charter, PDPA compliance, ambient telemetry disclosure | Stack Back |
+| `/faq` | `FaqPage` | Knowledge base, acoustic criteria, pledge details, booking policies | Stack Back |
+| `/cafe` | `CafePortalPage` | **Desktop-optimized** café POS, 24-carrel matrix, passcode check-in, perk redemption | Direct / Profile |
+| `/admin` | `AdminPortalPage` | **Network HQ** admin, sanctuary hardware audits, certification progression, student directory | Direct / Profile |
 
 ---
 

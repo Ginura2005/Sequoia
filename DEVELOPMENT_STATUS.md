@@ -72,8 +72,27 @@
   - Continuous Deployment: Added GitHub Actions merge workflow (`.github/workflows/firebase-hosting.yml`).
   - Live Hosting: Deployed to Firebase Hosting at `https://sequoia-study.web.app`.
 
+- [x] **Phase 12 — Desktop-Optimized Café POS Portal & Network HQ Admin**:
+  - **Desktop Café & Sanctuary Terminal (`/cafe`)**:
+    - Full-width desktop responsive dashboard for partner cafes and venue managers.
+    - 24-desk interactive carrel floor matrix showing real-time occupancy (`83% · 20/24 occupied`), time remaining, occupant names, and solo/collab zones.
+    - Barista NFC / Passcode verification station validating reservations (`SEQ-14-NUGEGODA`) into Firestore.
+    - Student concession & perk voucher redemption counter logging to Firestore `redemptions`.
+    - Live acoustic sound pressure monitor (<38 dB standard).
+    - Real-time bookings stream table with search and filters.
+  - **Network HQ Admin Dashboard (`/admin`)**:
+    - Global network overview: 1,482 student scholars, 6 audited spaces, 12,840h focus logged, LKR 3.84M network GMV.
+    - Sanctuary Certification & Hardware Audits Manager: manage tiers (`VERIFIED`, `PLUS`, `HUB`), publish hardware decibel audit logs directly into Firestore `audits`.
+    - Student Peer Reviews Stream: review student field observations and ratings from Firestore `feedbacks`.
+    - Student Scholars Directory: verify collegiate emails and view fellowship points.
+  - **Navigation Integration**: Seamless bidirectional switcher between mobile student app (`/#/`), desktop café terminal (`/#/cafe`), and HQ admin (`/#/admin`).
+  - **Testing**: 18 Vitest unit & integration tests passing across 4 suites.
+  - **Deployment**: Live on Firebase Hosting (`https://sequoia-study.web.app/#/cafe`, `https://sequoia-study.web.app/#/admin`).
+
 ### 2. Current
 - Deployed live on Firebase Hosting: **https://sequoia-study.web.app**
+- Café Terminal: **https://sequoia-study.web.app/#/cafe**
+- Admin HQ: **https://sequoia-study.web.app/#/admin**
 - Local preview active: **http://localhost:3000/**
 
 ### 3. Blocked

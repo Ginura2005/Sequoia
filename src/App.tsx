@@ -31,6 +31,8 @@ import { ProfilePage } from './pages/ProfilePage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { FaqPage } from './pages/FaqPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { CafePortalPage } from './pages/CafePortalPage';
+import { AdminPortalPage } from './pages/AdminPortalPage';
 import { AuthModal } from './components/auth/AuthModal';
 import { FeedbackModal } from './components/common/FeedbackModal';
 
@@ -49,6 +51,8 @@ export type ViewRoute =
   | 'profile'
   | 'privacy'
   | 'faq'
+  | 'cafe'
+  | 'admin'
   | 'not-found';
 
 export function App() {
@@ -121,6 +125,8 @@ export function App() {
         'profile',
         'privacy',
         'faq',
+        'cafe',
+        'admin',
       ];
       if (hash && validRoutes.includes(hash as ViewRoute)) {
         setCurrentRoute(hash as ViewRoute);
@@ -238,6 +244,20 @@ export function App() {
     }));
     showGlobalToast('Reward claimed! Presented to carrel attendant.');
   };
+
+  // Standalone Desktop Portal Renderers (Full Width, bypassing mobile container)
+  if (currentRoute === 'cafe') {
+    return <CafePortalPage onBackToApp={() => navigateTo('home')} />;
+  }
+
+  if (currentRoute === 'admin') {
+    return (
+      <AdminPortalPage
+        onBackToApp={() => navigateTo('home')}
+        onNavigateToCafe={() => navigateTo('cafe')}
+      />
+    );
+  }
 
   // Check if current screen is a subpage that should show a back button
   const isSubPage = [
@@ -452,6 +472,8 @@ export function App() {
           onNavigateToFaq={() => navigateTo('faq')}
           onOpenFeedback={() => setShowFeedbackModal(true)}
           onViewBooking={(_bookingId) => navigateTo('booking-confirmation')}
+          onNavigateToCafe={() => navigateTo('cafe')}
+          onNavigateToAdmin={() => navigateTo('admin')}
         />
       )}
 

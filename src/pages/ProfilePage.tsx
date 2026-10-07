@@ -15,6 +15,8 @@ interface ProfilePageProps {
   onNavigateToFaq: () => void;
   onOpenFeedback: () => void;
   onViewBooking: (bookingId: string) => void;
+  onNavigateToCafe?: () => void;
+  onNavigateToAdmin?: () => void;
 }
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({
@@ -31,6 +33,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onNavigateToFaq,
   onOpenFeedback,
   onViewBooking,
+  onNavigateToCafe,
+  onNavigateToAdmin,
 }) => {
   const [showPledgeModal, setShowPledgeModal] = useState(false);
 
@@ -236,6 +240,53 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
           <span className="material-symbols-outlined text-[18px] text-outline">chevron_right</span>
         </button>
+
+        <div className="mx-4 h-px bg-outline-variant/30" />
+
+        {onNavigateToCafe && (
+          <>
+            <button
+              type="button"
+              onClick={onNavigateToCafe}
+              className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-surface-container-high transition-colors text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-secondary shadow-sm">
+                  <span className="material-symbols-outlined text-[18px]">storefront</span>
+                </div>
+                <div>
+                  <span className="text-xs font-semibold text-on-surface block">Café &amp; Sanctuary Terminal</span>
+                  <span className="text-[10px] text-outline">Desktop-optimized POS &amp; floor matrix</span>
+                </div>
+              </div>
+              <span className="text-[10px] uppercase font-bold text-secondary bg-secondary-container px-2 py-0.5 rounded-full">
+                Desktop
+              </span>
+            </button>
+            <div className="mx-4 h-px bg-outline-variant/30" />
+          </>
+        )}
+
+        {onNavigateToAdmin && (
+          <button
+            type="button"
+            onClick={onNavigateToAdmin}
+            className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-surface-container-high transition-colors text-left"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary shadow-sm">
+                <span className="material-symbols-outlined text-[18px]">admin_panel_settings</span>
+              </div>
+              <div>
+                <span className="text-xs font-semibold text-on-surface block">Sequoia HQ Admin</span>
+                <span className="text-[10px] text-outline">Network certification &amp; acoustic governance</span>
+              </div>
+            </div>
+            <span className="text-[10px] uppercase font-bold text-primary bg-primary-fixed/40 px-2 py-0.5 rounded-full">
+              HQ
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Quiet Hours Pledge Protocol Banner */}

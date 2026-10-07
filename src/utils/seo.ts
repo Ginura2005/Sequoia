@@ -64,6 +64,14 @@ export const ROUTE_METADATA: Record<string, RouteMeta> = {
     title: 'Sanctuary Feedback & Acoustic Audit | SEQUOIA',
     description: 'Share your academic study experience, acoustic fidelity rating, and Wi-Fi speed at Sequoia partner venues.'
   },
+  cafe: {
+    title: 'Café & Sanctuary Partner Operations Terminal | SEQUOIA',
+    description: 'Real-time carrel floor matrix, barista passcode verification, concession redemption, and acoustic decibel monitor for partner spaces.'
+  },
+  admin: {
+    title: 'Network HQ Admin Dashboard | SEQUOIA',
+    description: 'Central network governance, sanctuary hardware acoustic audits, certification progression, and student fellows registry.'
+  },
   'not-found': {
     title: 'Sanctuary Not Found (404) | SEQUOIA',
     description: 'The requested study carrel or sanctuary could not be located in the Sequoia network.'
