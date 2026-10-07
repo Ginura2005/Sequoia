@@ -190,12 +190,11 @@ export const RewardsPage: React.FC<RewardsPageProps> = ({
       {/* Footer Bylaw Stamp */}
       <div className="text-center pt-2 pb-4 space-y-1 opacity-75">
         <div className="w-5 h-5 mx-auto mb-1">
-          <svg viewBox="0 0 100 100" fill="none" className="w-full h-full opacity-60">
-            <path
-              d="M50 15C50 15 28 32 30 58C31.5 77 46 84 52 85C49 79 48 70 51 61C53.5 53 59 46 66 40C73 34 81 29 81 29C81 29 78 48 68 60C59.5 70 48 74 48 74C56 75 66 73 74 67C82 61 86 51 86 42C86 28 68 16 50 15Z"
-              fill="#8B4637"
-            />
-          </svg>
+          <img
+            src="/assets/brand/sequoia-leaf.png"
+            alt="Sequoia Guild Seal"
+            className="w-full h-full object-contain opacity-75"
+          />
         </div>
         <p className="text-[10px] text-on-surface-variant max-w-[260px] mx-auto leading-relaxed">
           Points reflect sustained scholastic dedication. Never expire while actively enrolled.

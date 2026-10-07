@@ -37,12 +37,11 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* Official Botanical Leaf Emblem Card */}
         <div className="w-28 h-16 rounded-xl bg-surface-container-low flex flex-col items-center justify-center p-2 mb-3 shadow-[0_2px_8px_rgba(52,38,32,0.04),inset_0_1.5px_0_rgba(255,255,255,0.8)] border border-surface-container-highest/60">
           <div className="w-6 h-6 mb-0.5">
-            <svg viewBox="0 0 100 100" fill="none" className="w-full h-full drop-shadow-sm">
-              <path
-                d="M50 15C50 15 28 32 30 58C31.5 77 46 84 52 85C49 79 48 70 51 61C53.5 53 59 46 66 40C73 34 81 29 81 29C81 29 78 48 68 60C59.5 70 48 74 48 74C56 75 66 73 74 67C82 61 86 51 86 42C86 28 68 16 50 15Z"
-                fill="#8B4637"
-              />
-            </svg>
+            <img
+              src="/assets/brand/sequoia-leaf.png"
+              alt="Sequoia Leaf"
+              className="w-full h-full object-contain filter drop-shadow-sm"
+            />
           </div>
           <span className="font-serif text-xs tracking-wider text-primary font-semibold">SEQUOIA</span>
           <span className="text-[8px] uppercase tracking-widest text-on-surface-variant/70">Study Network</span>

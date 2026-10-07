@@ -74,12 +74,11 @@ export const PassPage: React.FC<PassPageProps> = ({
               <div className="w-24 h-8 rounded-lg bg-surface-container-lowest/70 p-1 flex items-center justify-center shadow-inner border border-surface-container-highest/60">
                 <div className="flex items-center gap-1.5">
                   <div className="w-4 h-4">
-                    <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
-                      <path
-                        d="M50 15C50 15 28 32 30 58C31.5 77 46 84 52 85C49 79 48 70 51 61C53.5 53 59 46 66 40C73 34 81 29 81 29C81 29 78 48 68 60C59.5 70 48 74 48 74C56 75 66 73 74 67C82 61 86 51 86 42C86 28 68 16 50 15Z"
-                        fill="#8B4637"
-                      />
-                    </svg>
+                    <img
+                      src="/assets/brand/sequoia-leaf.png"
+                      alt="Sequoia Leaf"
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <span className="font-serif text-xs font-semibold text-primary">SEQUOIA</span>
                 </div>

@@ -30,12 +30,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <div className="relative">
             <div className="w-16 h-16 rounded-full bg-surface-container-lowest flex items-center justify-center p-2 shadow-md border border-outline-variant/30">
               <div className="w-10 h-10">
-                <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
-                  <path
-                    d="M50 15C50 15 28 32 30 58C31.5 77 46 84 52 85C49 79 48 70 51 61C53.5 53 59 46 66 40C73 34 81 29 81 29C81 29 78 48 68 60C59.5 70 48 74 48 74C56 75 66 73 74 67C82 61 86 51 86 42C86 28 68 16 50 15Z"
-                    fill="#8B4637"
-                  />
-                </svg>
+                <img
+                  src="/assets/brand/sequoia-leaf.png"
+                  alt="Scholar Seal"
+                  className="w-full h-full object-contain"
+                />
               </div>
             </div>
             <span
