@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Students and User Profiles
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /students/{studentId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Bookings & Carrel Reservations across Chapter Network
+    match /bookings/{bookingId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    // Partner Cafes, Restaurants, and Sanctuaries
+    match /venues/{venueId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Network Administrators & Delegation (buddilaginura@gmail.com)
+    match /admins/{adminId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Student Peer Feedback & Reviews
+    match /feedbacks/{feedbackId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Hardware Decibel Acoustic Inspection Audits
+    match /audits/{auditId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Barista Concession Redemptions & Anti-Fraud Vouchers
+    match /concessions/{concessionId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /redemptions/{redemptionId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Real-Time Carrel Occupancy & Presence Telemetry
+    match /presence/{presenceId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Benefits & Student Concessions
+    match /benefits/{benefitId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Scholastic Rewards
+    match /rewards/{rewardId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Routines & Ways to Earn
+    match /ways_to_earn/{routineId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}

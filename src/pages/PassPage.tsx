@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { StudentProfile } from '../models/types';
 import { downloadDigitalWalletPass } from '../utils/walletPass';
 import { haptics } from '../utils/haptics';
+import { QrScannerModal } from '../components/common/QrScannerModal';
 
 interface PassPageProps {
   student: StudentProfile;
@@ -18,6 +19,7 @@ export const PassPage: React.FC<PassPageProps> = ({
 }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showCredentialModal, setShowCredentialModal] = useState(false);
+  const [showGateQrScanner, setShowGateQrScanner] = useState(false);
   const [selectedEntitlement, setSelectedEntitlement] = useState<{
     id: string;
     title: string;
@@ -68,6 +70,11 @@ export const PassPage: React.FC<PassPageProps> = ({
     await haptics.scanNfcBeacon(student.memberId);
     setNfcBroadcasting(false);
     showToast(`NFC Beacon transmitted for Fellow ${student.name}`);
+  };
+
+  const handleScanGateQr = async (gateCode: string) => {
+    await haptics.scanNfcBeacon(gateCode);
+    showToast(`Turnstile [${gateCode}] Unlocked! Welcome to Sequoia.`);
   };
 
   return (
@@ -221,14 +228,23 @@ export const PassPage: React.FC<PassPageProps> = ({
       </div>
 
       {/* Quick Actions Bar */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={handleAddToWallet}
-          className="flex items-center justify-center gap-2 py-3 px-3 rounded-full bg-surface-container-highest text-on-surface text-xs font-semibold shadow-sm hover:bg-surface-container active:scale-95 transition-all border border-outline-variant/40 cursor-pointer"
+          className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-surface-container text-on-surface text-[11px] font-semibold shadow-sm hover:bg-surface-container-high active:scale-95 transition-all border border-outline-variant/40 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px] text-primary">account_balance_wallet</span>
-          <span>Add to Wallet</span>
+          <span className="material-symbols-outlined text-[20px] text-primary">account_balance_wallet</span>
+          <span>Wallet</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowGateQrScanner(true)}
+          className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-surface-container text-on-surface text-[11px] font-semibold shadow-sm hover:bg-surface-container-high active:scale-95 transition-all border border-outline-variant/40 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[20px] text-secondary">qr_code_scanner</span>
+          <span>Scan Gate</span>
         </button>
 
         <button
@@ -243,10 +259,10 @@ export const PassPage: React.FC<PassPageProps> = ({
               showToast('Credential link copied to clipboard');
             }
           }}
-          className="flex items-center justify-center gap-2 py-3 px-3 rounded-full bg-surface-container-highest text-on-surface text-xs font-semibold shadow-sm hover:bg-surface-container active:scale-95 transition-all border border-outline-variant/40"
+          className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-surface-container text-on-surface text-[11px] font-semibold shadow-sm hover:bg-surface-container-high active:scale-95 transition-all border border-outline-variant/40 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px] text-secondary">ios_share</span>
-          <span>Share Token</span>
+          <span className="material-symbols-outlined text-[20px] text-tertiary">ios_share</span>
+          <span>Share</span>
         </button>
       </div>
 
@@ -429,15 +445,28 @@ export const PassPage: React.FC<PassPageProps> = ({
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled={nfcBroadcasting}
-              onClick={handleBroadcastNfc}
-              className="w-full py-3 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-md hover:bg-primary-container flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]">contactless</span>
-              <span>{nfcBroadcasting ? 'Broadcasting Beacon...' : 'Transmit NFC Reader Signal'}</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2 pt-1 w-full">
+              <button
+                type="button"
+                disabled={nfcBroadcasting}
+                onClick={handleBroadcastNfc}
+                className="py-2.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold border border-outline-variant/40 hover:bg-white flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px] text-primary">contactless</span>
+                <span>{nfcBroadcasting ? 'Broadcasting...' : 'NFC Tap'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCredentialModal(false);
+                  setShowGateQrScanner(true);
+                }}
+                className="py-2.5 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-sm hover:opacity-95 flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+                <span>Scan Gate QR</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -467,23 +496,49 @@ export const PassPage: React.FC<PassPageProps> = ({
             <div className="p-3 bg-surface-container-low rounded-xl border border-outline-variant/30 text-left space-y-1">
               <span className="text-[10px] uppercase font-bold text-outline block">Passcode / Beacon</span>
               <p className="font-mono text-xs font-bold text-primary">#9284-SEC · Cinnamon Gardens Hub</p>
-              <p className="text-[10px] text-on-surface-variant">Entrance turnstiles calibrate automatically upon NFC proximity.</p>
+              <p className="text-[10px] text-on-surface-variant">Entrance turnstiles calibrate automatically upon NFC proximity or QR scan.</p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText('#9284-SEC');
-                showToast('Carrel key passcode copied to clipboard');
-                setSelectedEntitlement(null);
-              }}
-              className="w-full py-2.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high border border-outline-variant/40 active:scale-95 transition-all cursor-pointer"
-            >
-              Copy Passcode Key
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText('#9284-SEC');
+                  showToast('Passcode copied');
+                  setSelectedEntitlement(null);
+                }}
+                className="py-2.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high border border-outline-variant/40 active:scale-95 transition-all cursor-pointer"
+              >
+                Copy Key
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedEntitlement(null);
+                  setShowGateQrScanner(true);
+                }}
+                className="py-2.5 rounded-full bg-primary text-on-primary text-xs font-semibold hover:opacity-95 shadow-sm active:scale-95 transition-all cursor-pointer"
+              >
+                Scan Turnstile
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      {/* Sanctuary Gate Turnstile QR Scanner */}
+      <QrScannerModal
+        isOpen={showGateQrScanner}
+        onClose={() => setShowGateQrScanner(false)}
+        onScan={handleScanGateQr}
+        title="Scan Turnstile Gate QR"
+        subtitle="Align the QR code on the sanctuary entrance gate turnstile within frame"
+        presetCodes={[
+          { label: 'Cinnamon Gardens Gate', code: 'GATE-CINNAMON-GARDENS-01' },
+          { label: 'Nugegoda Sanctum Gate', code: 'GATE-NUGEGODA-02' },
+          { label: 'Colombo 07 Turnstile', code: 'GATE-COLOMBO-07-MAIN' },
+        ]}
+      />
     </div>
   );
 };

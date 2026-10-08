@@ -4,6 +4,7 @@ import { SEED_VENUES, INITIAL_STUDENT_PROFILE } from '../data/seedData';
 import {
   fetchAllFeedbacksFromFirestore,
   recordAcousticAudit,
+  pushAllMockDataToFirestore,
   SanctuaryFeedback,
   AcousticAuditRecord,
 } from '../services/dbService';
@@ -23,11 +24,13 @@ import { sanitizeInput, isValidEmail } from '../utils/security';
 interface AdminPortalPageProps {
   onBackToApp: () => void;
   onNavigateToCafe: () => void;
+  onVenueAdded?: (venue: Venue) => void;
 }
 
 export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   onBackToApp,
   onNavigateToCafe,
+  onVenueAdded,
 }) => {
   // Current admin session
   const [currentAdminEmail, setCurrentAdminEmail] = useState<string>(() => {
@@ -181,6 +184,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
 
     await saveNewVenue(newVenue);
     setVenues((prev) => [...prev, newVenue]);
+    onVenueAdded?.(newVenue);
     setVenueFeedbackMsg(`Sanctuary "${newVenue.name}" successfully registered and added to the Sequoia network!`);
     setShowAddVenueModal(false);
     setVenueName('');
@@ -222,6 +226,17 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
     setTimeout(() => setAuditFeedback(null), 4000);
   };
 
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+
+  const handleSyncDatabase = async () => {
+    setSyncStatus('Pushing all datasets to Cloud Firestore...');
+    const res = await pushAllMockDataToFirestore();
+    const freshVenues = await fetchAllNetworkVenues();
+    if (freshVenues.length > 0) setVenues(freshVenues);
+    setSyncStatus(`Cloud Database Seeded: ${res.venuesCount} venues, ${res.benefitsCount} benefits, ${res.rewardsCount} rewards pushed to Firestore.`);
+    setTimeout(() => setSyncStatus(null), 5000);
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#f8f5f2] text-on-surface flex flex-col font-sans selection:bg-primary-fixed selection:text-on-primary-fixed">
       {/* Top Header */}
@@ -249,6 +264,17 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Sync Cloud Database Button */}
+            <button
+              type="button"
+              onClick={handleSyncDatabase}
+              className="px-3.5 py-1.5 rounded-full bg-surface-container text-primary text-xs font-semibold tracking-wide border border-primary/30 hover:bg-primary-fixed/40 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Push all mock data into Cloud Firestore database"
+            >
+              <span className="material-symbols-outlined text-[15px]">cloud_upload</span>
+              <span>Sync Cloud DB</span>
+            </button>
+
             {/* Add Restaurant CTA Button */}
             <button
               type="button"
@@ -280,6 +306,11 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
             </button>
           </div>
         </div>
+        {syncStatus && (
+          <div className="mt-2 py-1.5 px-4 rounded-xl bg-primary-fixed/30 border border-primary/20 text-xs font-medium text-primary text-center animate-fade-in">
+            {syncStatus}
+          </div>
+        )}
       </header>
 
       {/* Main Admin Workspace */}

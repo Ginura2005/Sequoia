@@ -3,6 +3,7 @@ import {
   doc,
   setDoc,
   getDocs,
+  getDoc,
   query,
   where,
   orderBy,
@@ -11,8 +12,15 @@ import {
   serverTimestamp
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Booking, StudentProfile } from '../models/types';
-import { INITIAL_BOOKING } from '../data/seedData';
+import { Booking, StudentProfile, Venue, Benefit, Reward, ScholasticRoutine } from '../models/types';
+import {
+  INITIAL_BOOKING,
+  SEED_VENUES,
+  SEED_BENEFITS,
+  SEED_REWARDS,
+  SEED_WAYS_TO_EARN,
+  INITIAL_STUDENT_PROFILE
+} from '../data/seedData';
 
 export interface SanctuaryFeedback {
   id?: string;
@@ -247,5 +255,183 @@ export async function updateStudentInFirestore(profile: StudentProfile): Promise
     await setDoc(studentRef, profile, { merge: true });
   } catch (error) {
     console.warn('Firestore student profile update fallback (persisted locally):', error);
+  }
+}
+
+/**
+ * Push all seed/mock datasets directly into Cloud Firestore collections:
+ * 'venues', 'benefits', 'rewards', 'ways_to_earn', and 'students'.
+ */
+export async function pushAllMockDataToFirestore(): Promise<{
+  venuesCount: number;
+  benefitsCount: number;
+  rewardsCount: number;
+  waysToEarnCount: number;
+  studentSeeded: boolean;
+}> {
+  let venuesCount = 0;
+  let benefitsCount = 0;
+  let rewardsCount = 0;
+  let waysToEarnCount = 0;
+  let studentSeeded = false;
+
+  try {
+    // 1. Seed Venues
+    for (const venue of SEED_VENUES) {
+      await setDoc(doc(db, 'venues', venue.id), venue, { merge: true });
+      venuesCount++;
+    }
+
+    // 2. Seed Benefits
+    for (const benefit of SEED_BENEFITS) {
+      await setDoc(doc(db, 'benefits', benefit.id), benefit, { merge: true });
+      benefitsCount++;
+    }
+
+    // 3. Seed Rewards
+    for (const reward of SEED_REWARDS) {
+      await setDoc(doc(db, 'rewards', reward.id), reward, { merge: true });
+      rewardsCount++;
+    }
+
+    // 4. Seed Routines / Ways to Earn
+    for (const routine of SEED_WAYS_TO_EARN) {
+      await setDoc(doc(db, 'ways_to_earn', routine.id), routine, { merge: true });
+      waysToEarnCount++;
+    }
+
+    // 5. Seed Initial Student Record
+    await setDoc(doc(db, 'students', INITIAL_STUDENT_PROFILE.id), INITIAL_STUDENT_PROFILE, { merge: true });
+    studentSeeded = true;
+
+    // Cache locally for instant offline hydration
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('sequoia_venues', JSON.stringify(SEED_VENUES));
+      localStorage.setItem('sequoia_benefits', JSON.stringify(SEED_BENEFITS));
+      localStorage.setItem('sequoia_rewards', JSON.stringify(SEED_REWARDS));
+      localStorage.setItem('sequoia_ways_to_earn', JSON.stringify(SEED_WAYS_TO_EARN));
+      localStorage.setItem('sequoia_db_seeded_v1', 'true');
+    }
+
+    console.log(`[Sequoia Firestore Sync] Successfully seeded ${venuesCount} venues, ${benefitsCount} benefits, ${rewardsCount} rewards, ${waysToEarnCount} routines.`);
+  } catch (err) {
+    console.warn('[Sequoia Firestore Sync] Push error (fallback active):', err);
+  }
+
+  return { venuesCount, benefitsCount, rewardsCount, waysToEarnCount, studentSeeded };
+}
+
+/**
+ * Fetch all venues from Firestore cloud collection 'venues'.
+ */
+export async function fetchVenuesFromFirestore(): Promise<Venue[]> {
+  try {
+    const snap = await getDocs(collection(db, 'venues'));
+    if (!snap.empty) {
+      const list: Venue[] = [];
+      snap.forEach((d) => list.push(d.data() as Venue));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('sequoia_venues', JSON.stringify(list));
+      }
+      return list;
+    }
+  } catch (err) {
+    console.warn('Firestore fetchVenues error, checking local/seed cache:', err);
+  }
+  const cached = typeof localStorage !== 'undefined' ? localStorage.getItem('sequoia_venues') : null;
+  return cached ? JSON.parse(cached) : SEED_VENUES;
+}
+
+/**
+ * Fetch all student benefits from Firestore cloud collection 'benefits'.
+ */
+export async function fetchBenefitsFromFirestore(): Promise<Benefit[]> {
+  try {
+    const snap = await getDocs(collection(db, 'benefits'));
+    if (!snap.empty) {
+      const list: Benefit[] = [];
+      snap.forEach((d) => list.push(d.data() as Benefit));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('sequoia_benefits', JSON.stringify(list));
+      }
+      return list;
+    }
+  } catch (err) {
+    console.warn('Firestore fetchBenefits error, checking local/seed cache:', err);
+  }
+  const cached = typeof localStorage !== 'undefined' ? localStorage.getItem('sequoia_benefits') : null;
+  return cached ? JSON.parse(cached) : SEED_BENEFITS;
+}
+
+/**
+ * Fetch all rewards from Firestore cloud collection 'rewards'.
+ */
+export async function fetchRewardsFromFirestore(): Promise<Reward[]> {
+  try {
+    const snap = await getDocs(collection(db, 'rewards'));
+    if (!snap.empty) {
+      const list: Reward[] = [];
+      snap.forEach((d) => list.push(d.data() as Reward));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('sequoia_rewards', JSON.stringify(list));
+      }
+      return list;
+    }
+  } catch (err) {
+    console.warn('Firestore fetchRewards error, checking local/seed cache:', err);
+  }
+  const cached = typeof localStorage !== 'undefined' ? localStorage.getItem('sequoia_rewards') : null;
+  return cached ? JSON.parse(cached) : SEED_REWARDS;
+}
+
+/**
+ * Fetch all scholastic routines from Firestore cloud collection 'ways_to_earn'.
+ */
+export async function fetchWaysToEarnFromFirestore(): Promise<ScholasticRoutine[]> {
+  try {
+    const snap = await getDocs(collection(db, 'ways_to_earn'));
+    if (!snap.empty) {
+      const list: ScholasticRoutine[] = [];
+      snap.forEach((d) => list.push(d.data() as ScholasticRoutine));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('sequoia_ways_to_earn', JSON.stringify(list));
+      }
+      return list;
+    }
+  } catch (err) {
+    console.warn('Firestore fetchWaysToEarn error, checking local/seed cache:', err);
+  }
+  const cached = typeof localStorage !== 'undefined' ? localStorage.getItem('sequoia_ways_to_earn') : null;
+  return cached ? JSON.parse(cached) : SEED_WAYS_TO_EARN;
+}
+
+/**
+ * Fetch student profile from Firestore cloud collection 'students'.
+ */
+export async function fetchStudentProfileFromFirestore(studentId: string): Promise<StudentProfile | null> {
+  try {
+    const snap = await getDoc(doc(db, 'students', studentId));
+    if (snap.exists()) {
+      return snap.data() as StudentProfile;
+    }
+  } catch (err) {
+    console.warn('Firestore fetchStudentProfile error:', err);
+  }
+  return null;
+}
+
+/**
+ * Automated Database Initialization:
+ * Verifies if Firestore has been populated; if not, seeds all datasets automatically.
+ */
+export async function syncInitialDatabaseData(): Promise<void> {
+  try {
+    const snap = await getDocs(collection(db, 'venues'));
+    if (snap.empty) {
+      console.log('Sequoia Database empty on cloud; seeding initial dataset...');
+      await pushAllMockDataToFirestore();
+    }
+  } catch (err) {
+    console.warn('Database initialization check fallback:', err);
   }
 }

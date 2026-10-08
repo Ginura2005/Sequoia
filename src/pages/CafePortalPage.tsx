@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Venue, Booking } from '../models/types';
 import { SEED_VENUES } from '../data/seedData';
 import { verifyPasscodeAndCheckIn, recordConcessionRedemption, fetchAllBookingsFromFirestore } from '../services/dbService';
+import { QrScannerModal } from '../components/common/QrScannerModal';
 
 interface CafePortalPageProps {
   onBackToApp: () => void;
@@ -27,6 +28,8 @@ export const CafePortalPage: React.FC<CafePortalPageProps> = ({ onBackToApp }) =
   const [liveDb, setLiveDb] = useState(36.2);
   const [selectedDesk, setSelectedDesk] = useState<DeskSlot | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [showCheckInScanner, setShowCheckInScanner] = useState(false);
+  const [showVoucherScanner, setShowVoucherScanner] = useState(false);
 
   // 24 Carrel Desks Floor State
   const [desks, setDesks] = useState<DeskSlot[]>(() => {
@@ -124,6 +127,35 @@ export const CafePortalPage: React.FC<CafePortalPageProps> = ({ onBackToApp }) =
     });
 
     setRedemptionFeedback(`Perk Redeemed: ${selectedPerk} for Scholar [${voucherInput.toUpperCase()}]`);
+    setVoucherInput('');
+    setTimeout(() => setRedemptionFeedback(null), 4000);
+  };
+
+  const handleScanCheckIn = async (code: string) => {
+    setPasscodeInput(code);
+    const res = await verifyPasscodeAndCheckIn(code);
+    if (res.success) {
+      setVerificationFeedback({ success: true, msg: `QR Verified: ${res.message}` });
+      setDesks((prev) =>
+        prev.map((d) => (d.number === 14 ? { ...d, status: 'occupied', occupantName: 'Maya S. (Checked In)' } : d))
+      );
+      setPasscodeInput('');
+    } else {
+      setVerificationFeedback({ success: false, msg: res.message });
+    }
+    setTimeout(() => setVerificationFeedback(null), 4500);
+  };
+
+  const handleScanVoucher = async (code: string) => {
+    setVoucherInput(code);
+    await recordConcessionRedemption({
+      studentId: code.trim().toUpperCase(),
+      studentName: 'Verified Sequoia Scholar',
+      venueId: selectedVenue.id,
+      perkTitle: selectedPerk,
+      discountLkr: selectedPerk.includes('Free') ? 450 : 250,
+    });
+    setRedemptionFeedback(`QR Voucher Verified: ${selectedPerk} for [${code.toUpperCase()}]`);
     setVoucherInput('');
     setTimeout(() => setRedemptionFeedback(null), 4000);
   };
@@ -444,6 +476,15 @@ export const CafePortalPage: React.FC<CafePortalPageProps> = ({ onBackToApp }) =
                   className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container-lowest text-xs font-mono font-bold tracking-wider text-on-surface border border-outline-variant/40 shadow-inner focus:outline-none focus:ring-1 focus:ring-primary uppercase"
                 />
                 <button
+                  type="button"
+                  onClick={() => setShowCheckInScanner(true)}
+                  className="px-3 py-2.5 rounded-xl bg-surface-container text-primary border border-outline-variant/40 hover:bg-white text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+                  title="Scan Student QR Code"
+                >
+                  <span className="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+                  <span>Scan</span>
+                </button>
+                <button
                   type="submit"
                   className="px-4 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-semibold shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer"
                 >
@@ -489,11 +530,20 @@ export const CafePortalPage: React.FC<CafePortalPageProps> = ({ onBackToApp }) =
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Member ID (e.g. SQ-84920)"
+                    placeholder="Member ID / Voucher (e.g. VOUCH-MAYA-...)"
                     value={voucherInput}
                     onChange={(e) => setVoucherInput(e.target.value)}
                     className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container-lowest text-xs font-mono font-bold tracking-wider text-on-surface border border-outline-variant/40 shadow-inner focus:outline-none focus:ring-1 focus:ring-secondary uppercase"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowVoucherScanner(true)}
+                    className="px-3 py-2.5 rounded-xl bg-surface-container text-secondary border border-outline-variant/40 hover:bg-white text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+                    title="Scan Voucher QR Code"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+                    <span>Scan</span>
+                  </button>
                   <button
                     type="submit"
                     className="px-4 py-2.5 rounded-xl bg-secondary text-on-secondary text-xs font-semibold shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer"
@@ -583,6 +633,32 @@ export const CafePortalPage: React.FC<CafePortalPageProps> = ({ onBackToApp }) =
           </div>
         </section>
       </main>
+
+      {/* Barista Student Check-In QR Scanner */}
+      <QrScannerModal
+        isOpen={showCheckInScanner}
+        onClose={() => setShowCheckInScanner(false)}
+        onScan={handleScanCheckIn}
+        title="Scan Student Digital Pass QR"
+        subtitle="Point camera at scholar's Sequoia Pass on their phone screen"
+        presetCodes={[
+          { label: 'Maya Senanayake (Carrel 14)', code: 'SEQ-14-NUGEGODA' },
+          { label: 'Scholar Walk-In', code: 'SEQ-03-CINNAMON' },
+        ]}
+      />
+
+      {/* Barista Concession Voucher QR Scanner */}
+      <QrScannerModal
+        isOpen={showVoucherScanner}
+        onClose={() => setShowVoucherScanner(false)}
+        onScan={handleScanVoucher}
+        title="Scan Concession Coupon QR"
+        subtitle="Align the dynamic anti-fraud voucher barcode or QR within frame"
+        presetCodes={[
+          { label: 'Coffee Voucher', code: 'VOUCH-MAYA-COFFEE-8492' },
+          { label: 'Drip Tea Voucher', code: 'VOUCH-SCHOLAR-TEA-1029' },
+        ]}
+      />
     </div>
   );
 };

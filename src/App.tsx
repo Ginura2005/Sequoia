@@ -9,12 +9,21 @@ import {
   SEED_WAYS_TO_EARN,
   INITIAL_BOOKING,
 } from './data/seedData';
-import { Booking, StudentProfile } from './models/types';
+import { Booking, StudentProfile, Venue, Benefit, Reward, ScholasticRoutine } from './models/types';
 import { updateRouteMetadata } from './utils/seo';
 import { checkRateLimit } from './utils/rateLimiter';
 import { openNavigationDirections } from './utils/geo';
 import { subscribeToAuth, logOut, syncUserProfile } from './services/authService';
-import { saveBookingToFirestore } from './services/dbService';
+import {
+  saveBookingToFirestore,
+  fetchUserBookingsFromFirestore,
+  fetchVenuesFromFirestore,
+  fetchBenefitsFromFirestore,
+  fetchRewardsFromFirestore,
+  fetchWaysToEarnFromFirestore,
+  syncInitialDatabaseData,
+} from './services/dbService';
+import { fetchAllNetworkVenues } from './services/adminService';
 
 // Pages & Modals
 import { HomePage } from './pages/HomePage';
@@ -69,6 +78,23 @@ export function App() {
     return saved ? JSON.parse(saved) : INITIAL_BOOKING;
   });
 
+  const [networkVenues, setNetworkVenues] = useState<Venue[]>(() => {
+    const saved = localStorage.getItem('sequoia_venues');
+    return saved ? JSON.parse(saved) : SEED_VENUES;
+  });
+  const [networkBenefits, setNetworkBenefits] = useState<Benefit[]>(() => {
+    const saved = localStorage.getItem('sequoia_benefits');
+    return saved ? JSON.parse(saved) : SEED_BENEFITS;
+  });
+  const [networkRewards, setNetworkRewards] = useState<Reward[]>(() => {
+    const saved = localStorage.getItem('sequoia_rewards');
+    return saved ? JSON.parse(saved) : SEED_REWARDS;
+  });
+  const [networkWaysToEarn, setNetworkWaysToEarn] = useState<ScholasticRoutine[]>(() => {
+    const saved = localStorage.getItem('sequoia_ways_to_earn');
+    return saved ? JSON.parse(saved) : SEED_WAYS_TO_EARN;
+  });
+
   const [selectedVenueId, setSelectedVenueId] = useState<string>('venue-focus-room');
   const [selectedBenefitId, setSelectedBenefitId] = useState<string>('perk-brew-daily');
   const [spacesQuery, setSpacesQuery] = useState<string>('');
@@ -79,6 +105,33 @@ export function App() {
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
 
+  // Initialize and synchronize all mock datasets with Cloud Firestore
+  useEffect(() => {
+    async function loadAllCloudDatasets() {
+      // 1. Verify remote cloud database is initialized
+      await syncInitialDatabaseData();
+
+      // 2. Fetch live data from Firestore collections
+      try {
+        const [remoteVenues, remoteBenefits, remoteRewards, remoteRoutines] = await Promise.all([
+          fetchVenuesFromFirestore(),
+          fetchBenefitsFromFirestore(),
+          fetchRewardsFromFirestore(),
+          fetchWaysToEarnFromFirestore(),
+        ]);
+
+        if (remoteVenues && remoteVenues.length > 0) setNetworkVenues(remoteVenues);
+        if (remoteBenefits && remoteBenefits.length > 0) setNetworkBenefits(remoteBenefits);
+        if (remoteRewards && remoteRewards.length > 0) setNetworkRewards(remoteRewards);
+        if (remoteRoutines && remoteRoutines.length > 0) setNetworkWaysToEarn(remoteRoutines);
+      } catch (err) {
+        console.warn('Initial Firestore cloud fetch fallback:', err);
+      }
+    }
+
+    loadAllCloudDatasets();
+  }, []);
+
   // Sync state to local storage
   useEffect(() => {
     localStorage.setItem('sequoia_student', JSON.stringify(student));
@@ -88,13 +141,23 @@ export function App() {
     localStorage.setItem('sequoia_active_booking', JSON.stringify(activeBooking));
   }, [activeBooking]);
 
-  // Firebase Auth State Listener
+  // Firebase Auth State Listener & Cloud Sync
   useEffect(() => {
     const unsubscribe = subscribeToAuth(async (firebaseUser) => {
       if (firebaseUser) {
         setIsAuthenticated(true);
         const profile = await syncUserProfile(firebaseUser);
         setStudent(profile);
+
+        // Synchronize active booking from Firestore database
+        try {
+          const userBookings = await fetchUserBookingsFromFirestore(profile.id);
+          if (userBookings.length > 0) {
+            setActiveBooking(userBookings[0]);
+          }
+        } catch (err) {
+          console.warn('Booking sync fallback:', err);
+        }
       } else {
         setIsAuthenticated(false);
       }
@@ -190,8 +253,8 @@ export function App() {
     return 'home';
   })();
 
-  const currentVenue = SEED_VENUES.find((v) => v.id === selectedVenueId) || SEED_VENUES[0];
-  const currentBenefit = SEED_BENEFITS.find((b) => b.id === selectedBenefitId) || SEED_BENEFITS[0];
+  const currentVenue = networkVenues.find((v) => v.id === selectedVenueId) || networkVenues[0] || SEED_VENUES[0];
+  const currentBenefit = networkBenefits.find((b) => b.id === selectedBenefitId) || networkBenefits[0] || SEED_BENEFITS[0];
 
   // Booking confirmed handler with rate limiting & Firestore sync
   const handleBookingConfirmed = async (newBooking: Booking) => {
@@ -256,6 +319,9 @@ export function App() {
       <AdminPortalPage
         onBackToApp={() => navigateTo('home')}
         onNavigateToCafe={() => navigateTo('cafe')}
+        onVenueAdded={(newV) => {
+          setNetworkVenues((prev) => [...prev.filter((v) => v.id !== newV.id), newV]);
+        }}
       />
     );
   }
@@ -353,7 +419,7 @@ export function App() {
       {currentRoute === 'home' && (
         <HomePage
           student={student}
-          featuredVenue={SEED_VENUES[1]} // The Reading Library & Roastery
+          featuredVenue={networkVenues[1] || SEED_VENUES[1]} // The Reading Library & Roastery
           onNavigateToVenue={(venueId) => {
             setSelectedVenueId(venueId);
             navigateTo('space-detail');
@@ -368,7 +434,7 @@ export function App() {
 
       {currentRoute === 'spaces' && (
         <SpacesPage
-          venues={SEED_VENUES}
+          venues={networkVenues}
           initialQuery={spacesQuery}
           onSelectVenue={(venueId) => {
             setSelectedVenueId(venueId);
@@ -429,7 +495,7 @@ export function App() {
 
       {currentRoute === 'benefits' && (
         <BenefitsPage
-          benefits={SEED_BENEFITS}
+          benefits={networkBenefits}
           onSelectBenefit={(benefitId) => {
             setSelectedBenefitId(benefitId);
             navigateTo('benefit-detail');
@@ -448,8 +514,8 @@ export function App() {
       {currentRoute === 'rewards' && (
         <RewardsPage
           currentPoints={student.stats.totalPoints}
-          rewards={SEED_REWARDS}
-          waysToEarn={SEED_WAYS_TO_EARN}
+          rewards={networkRewards}
+          waysToEarn={networkWaysToEarn}
           onClaimReward={handleClaimReward}
           onBack={handleBack}
         />

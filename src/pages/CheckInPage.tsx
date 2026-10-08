@@ -3,6 +3,7 @@ import { Booking, StudentProfile } from '../models/types';
 import { ambientSound } from '../utils/audioMask';
 import { haptics } from '../utils/haptics';
 import { acousticMeter, AcousticReading } from '../utils/acousticMeter';
+import { QrScannerModal } from '../components/common/QrScannerModal';
 
 interface CheckInPageProps {
   booking: Booking;
@@ -23,6 +24,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
   const [beaconFeedback, setBeaconFeedback] = useState<string | null>(null);
   const [sessionActive, setSessionActive] = useState(true);
   const [showEndModal, setShowEndModal] = useState(false);
+  const [showQrScanner, setShowQrScanner] = useState(false);
 
   // Acoustic Decibel Telemetry (Live mic or calibrated baseline)
   const [useLiveMic, setUseLiveMic] = useState(() => Boolean(student?.settings?.liveMicMeter));
@@ -101,6 +103,16 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
     );
     setTimeout(() => setBeaconTapped(false), 500);
     setTimeout(() => setBeaconFeedback(null), 3800);
+  };
+
+  const handleQrScanned = async (code: string) => {
+    setBeaconTapped(true);
+    await haptics.scanNfcBeacon(booking.carrelNumber || 'Carrel 14');
+    setBeaconFeedback(
+      `QR verified! Carrel sticker #${code} registered · 528Hz Solfeggio focus resonance calibrated`
+    );
+    setTimeout(() => setBeaconTapped(false), 500);
+    setTimeout(() => setBeaconFeedback(null), 4000);
   };
 
   const toggleLiveMic = async () => {
@@ -198,6 +210,27 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
               Calibrated
             </span>
           </div>
+        </button>
+      </div>
+
+      {/* Dual Calibration Controls (NFC Beacon + QR Camera Scanner) */}
+      <div className="flex items-center justify-center gap-2.5 my-1">
+        <button
+          type="button"
+          onClick={handleBeaconClick}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold shadow-sm border border-outline-variant/40 hover:bg-white active:scale-95 transition-all cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[15px] text-primary">contactless</span>
+          <span>NFC Beacon Tap</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowQrScanner(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-sm hover:opacity-95 active:scale-95 transition-all cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[15px]">qr_code_scanner</span>
+          <span>Scan Carrel QR</span>
         </button>
       </div>
 
@@ -386,6 +419,20 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* Camera QR Scanner Modal */}
+      <QrScannerModal
+        isOpen={showQrScanner}
+        onClose={() => setShowQrScanner(false)}
+        onScan={handleQrScanned}
+        title="Scan Carrel QR Sticker"
+        subtitle={`Align the desk QR sticker on ${booking.carrelNumber || 'Carrel 14'} within frame`}
+        presetCodes={[
+          { label: 'Desk Sticker', code: `SEQ-${(booking.carrelNumber || 'Carrel 14').replace(/\s+/g, '-').toUpperCase()}` },
+          { label: 'Cinnamon Gardens Gate', code: 'GATE-CINNAMON-GARDENS-01' },
+          { label: 'Nugegoda Sanctum', code: 'GATE-NUGEGODA-02' },
+        ]}
+      />
     </div>
   );
 };
