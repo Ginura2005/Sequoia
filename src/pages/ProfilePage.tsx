@@ -17,6 +17,8 @@ interface ProfilePageProps {
   onViewBooking: (bookingId: string) => void;
   onNavigateToCafe?: () => void;
   onNavigateToAdmin?: () => void;
+  onUpdateStudent?: (student: StudentProfile) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({
@@ -35,8 +37,74 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onViewBooking,
   onNavigateToCafe,
   onNavigateToAdmin,
+  onUpdateStudent,
+  onShowToast,
 }) => {
   const [showPledgeModal, setShowPledgeModal] = useState(false);
+
+  const handleAffirmPledge = () => {
+    setShowPledgeModal(false);
+    if (!student.pledgeAffirmedAt) {
+      const updated: StudentProfile = {
+        ...student,
+        pledgeAffirmedAt: new Date().toISOString(),
+        stats: {
+          ...student.stats,
+          totalPoints: student.stats.totalPoints + 15,
+        },
+      };
+      onUpdateStudent?.(updated);
+      onShowToast?.('Pledge affirmed! +15 Sequoia points awarded.');
+    } else {
+      onShowToast?.('Sanctuary fellowship pledge already affirmed.');
+    }
+  };
+
+  const handleToggleSetting = async (key: keyof NonNullable<StudentProfile['settings']>) => {
+    const currentSettings = student.settings || {
+      liveMicMeter: true,
+      hapticsEnabled: true,
+      ambientAutoPlay: false,
+      notificationsEnabled: false,
+    };
+
+    let newValue = !currentSettings[key];
+
+    if (key === 'notificationsEnabled' && newValue) {
+      if ('Notification' in window) {
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            new Notification('Sequoia Sanctuary', {
+              body: 'Sanctuary desk and acoustic notifications are enabled.',
+              icon: '/assets/brand/sequoia-leaf.png',
+            });
+            onShowToast?.('Desktop notifications granted.');
+          } else {
+            onShowToast?.('Notification permission was declined.');
+            newValue = false;
+          }
+        } catch {
+          onShowToast?.('Notification API not supported on this device.');
+          newValue = false;
+        }
+      } else {
+        onShowToast?.('Notifications not supported on this browser.');
+        newValue = false;
+      }
+    } else {
+      onShowToast?.(`Preference updated.`);
+    }
+
+    const updated: StudentProfile = {
+      ...student,
+      settings: {
+        ...currentSettings,
+        [key]: newValue,
+      },
+    };
+    onUpdateStudent?.(updated);
+  };
 
   return (
     <div className="flex flex-col w-full px-4 pt-2 pb-24 space-y-5">
@@ -101,11 +169,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <p className="text-xs text-on-surface-variant">{student.university} · {student.memberId}</p>
         </div>
 
-        <div className="mt-3 pt-2 flex items-center gap-2 relative z-10">
+        <div className="mt-3 pt-2 flex items-center gap-2 flex-wrap relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/80 text-on-secondary-container text-xs font-semibold shadow-sm border border-secondary/20">
             <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
             <span>Sequoia Plus Fellow · {isAuthenticated ? 'Cloud Synced' : 'Guest Mode'}</span>
           </div>
+          {student.pledgeAffirmedAt && (
+            <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-semibold border border-primary/20">
+              <span className="material-symbols-outlined text-[13px]">verified</span>
+              <span>Pledge Affirmed</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -289,6 +363,129 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         )}
       </div>
 
+      {/* Sanctuary Preferences Section */}
+      <div className="flex flex-col bg-surface-container rounded-2xl p-4 shadow-sm border border-outline-variant/30 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+              <span className="material-symbols-outlined text-[18px]">tune</span>
+            </div>
+            <div>
+              <h3 className="text-xs font-semibold text-on-surface">Sanctuary Hardware &amp; Preferences</h3>
+              <p className="text-[10px] text-outline">Real-time device sensors &amp; environment controls</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3 pt-1">
+          {/* Switch 1: Live Mic Meter */}
+          <div className="flex items-center justify-between">
+            <div className="pr-4">
+              <span className="text-xs font-medium text-on-surface block">Live Acoustic Mic Meter</span>
+              <span className="text-[10px] text-on-surface-variant block">
+                Sample ambient decibel level via Web Audio API
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={student.settings?.liveMicMeter ?? true}
+              onClick={() => handleToggleSetting('liveMicMeter')}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                (student.settings?.liveMicMeter ?? true) ? 'bg-primary' : 'bg-outline-variant/50'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  (student.settings?.liveMicMeter ?? true) ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="h-px bg-outline-variant/20" />
+
+          {/* Switch 2: Physical Haptics */}
+          <div className="flex items-center justify-between">
+            <div className="pr-4">
+              <span className="text-xs font-medium text-on-surface block">Physical Haptic Feedback</span>
+              <span className="text-[10px] text-on-surface-variant block">
+                Vibration response on NFC gate taps and credential generation
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={student.settings?.hapticsEnabled ?? true}
+              onClick={() => handleToggleSetting('hapticsEnabled')}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                (student.settings?.hapticsEnabled ?? true) ? 'bg-primary' : 'bg-outline-variant/50'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  (student.settings?.hapticsEnabled ?? true) ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="h-px bg-outline-variant/20" />
+
+          {/* Switch 3: Ambient Auto-Play */}
+          <div className="flex items-center justify-between">
+            <div className="pr-4">
+              <span className="text-xs font-medium text-on-surface block">Archival Masking Auto-Play</span>
+              <span className="text-[10px] text-on-surface-variant block">
+                Auto-start 528 Hz acoustic sound masking upon desk check-in
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={student.settings?.ambientAutoPlay ?? false}
+              onClick={() => handleToggleSetting('ambientAutoPlay')}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                (student.settings?.ambientAutoPlay ?? false) ? 'bg-primary' : 'bg-outline-variant/50'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  (student.settings?.ambientAutoPlay ?? false) ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="h-px bg-outline-variant/20" />
+
+          {/* Switch 4: System Notifications */}
+          <div className="flex items-center justify-between">
+            <div className="pr-4">
+              <span className="text-xs font-medium text-on-surface block">Desk &amp; Expiry Notifications</span>
+              <span className="text-[10px] text-on-surface-variant block">
+                Web notifications for reservation countdowns and quiet hours
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={student.settings?.notificationsEnabled ?? false}
+              onClick={() => handleToggleSetting('notificationsEnabled')}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                (student.settings?.notificationsEnabled ?? false) ? 'bg-primary' : 'bg-outline-variant/50'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  (student.settings?.notificationsEnabled ?? false) ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Quiet Hours Pledge Protocol Banner */}
       <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -297,7 +494,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
           <div>
             <h4 className="text-xs font-semibold text-on-surface">Quiet Hours Pledge</h4>
-            <p className="text-[11px] text-outline">Archival silence protocol active</p>
+            <p className="text-[11px] text-outline">
+              {student.pledgeAffirmedAt ? 'Pledge affirmed · Archival protocol active' : 'Archival silence protocol active'}
+            </p>
           </div>
         </div>
         <button
@@ -305,7 +504,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           onClick={() => setShowPledgeModal(true)}
           className="px-3 py-1 rounded-full bg-surface-container-highest text-on-surface text-xs font-semibold shadow-sm hover:bg-white active:scale-95 transition-all border border-outline-variant/40"
         >
-          View Code
+          {student.pledgeAffirmedAt ? 'Review Code' : 'View Code'}
         </button>
       </div>
 
@@ -326,10 +525,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </p>
             <button
               type="button"
-              onClick={() => setShowPledgeModal(false)}
+              onClick={handleAffirmPledge}
               className="w-full py-2.5 rounded-full bg-primary text-xs font-semibold text-on-primary hover:bg-primary-container shadow-sm mt-2"
             >
-              Affirm Pledge
+              {student.pledgeAffirmedAt ? 'Pledge Affirmed (Close)' : 'Affirm Pledge (+15 pts)'}
             </button>
           </div>
         </div>

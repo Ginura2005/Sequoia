@@ -25,8 +25,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onAuthClick,
 }) => {
   return (
-    <header className="fixed top-0 inset-x-0 z-40 pt-safe bg-surface/90 backdrop-blur-xl border-b border-surface-container-highest/40 shadow-[0_1px_8px_rgba(52,38,32,0.03)] transition-all">
-      <div className="max-w-md mx-auto h-16 px-4 flex items-center justify-between">
+    <header className="fixed top-0 inset-x-0 z-40 max-w-md mx-auto pt-safe bg-surface/90 backdrop-blur-xl border-b border-x border-surface-container-highest/40 shadow-[0_1px_8px_rgba(52,38,32,0.03)] transition-all">
+      <div className="w-full h-16 px-4 flex items-center justify-between">
         {showBack ? (
           <div className="flex items-center gap-2">
             <button

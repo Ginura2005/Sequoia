@@ -9,6 +9,11 @@ interface RewardsPageProps {
   onBack: () => void;
 }
 
+export interface ClaimedVoucherModalData {
+  reward: Reward;
+  serialCode: string;
+}
+
 export const RewardsPage: React.FC<RewardsPageProps> = ({
   currentPoints,
   rewards,
@@ -16,12 +21,41 @@ export const RewardsPage: React.FC<RewardsPageProps> = ({
   onClaimReward,
 }) => {
   const [claimedReward, setClaimedReward] = useState<string | null>(null);
+  const [activeVoucher, setActiveVoucher] = useState<ClaimedVoucherModalData | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3800);
+  };
 
   const handleClaim = (reward: Reward) => {
     if (currentPoints >= reward.pointsCost) {
+      const serialCode = `SEQ-${reward.id.slice(4).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
       onClaimReward(reward.id, reward.pointsCost);
       setClaimedReward(reward.title);
+      setActiveVoucher({ reward, serialCode });
       setTimeout(() => setClaimedReward(null), 3500);
+    }
+  };
+
+  const handleRoutineClick = (routine: ScholasticRoutine) => {
+    if (routine.id === 'earn-peer-referral') {
+      const shareUrl = `${window.location.origin}/#/home?ref=FELLOW-MAYA-8492`;
+      if (navigator.share) {
+        navigator.share({
+          title: 'Join Sequoia Fellowship',
+          text: 'Join Sequoia with my scholar code FELLOW-MAYA-8492 for subsidized carrels and daily pour-over perks.',
+          url: shareUrl,
+        }).catch(() => {});
+      } else {
+        navigator.clipboard?.writeText(shareUrl);
+      }
+      showToast('Referral invite copied! Share with fellow scholars (+50 pts).');
+    } else if (routine.id === 'earn-deep-study') {
+      showToast('Reserve a carrel in Spaces and complete 2h+ focus to claim +10 pts.');
+    } else {
+      showToast('Seminar attendance verified automatically at chapter entrance beacon.');
     }
   };
 
@@ -169,7 +203,9 @@ export const RewardsPage: React.FC<RewardsPageProps> = ({
         {waysToEarn.map((routine) => (
           <div
             key={routine.id}
-            className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between"
+            onClick={() => handleRoutineClick(routine)}
+            className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between cursor-pointer hover:bg-surface-container transition-all active:scale-[0.99]"
+            title="Tap to view scholastic routine action"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary shadow-inner">
@@ -180,12 +216,83 @@ export const RewardsPage: React.FC<RewardsPageProps> = ({
                 <p className="text-[11px] text-on-surface-variant leading-tight">{routine.description}</p>
               </div>
             </div>
-            <span className="text-xs font-serif font-semibold text-primary bg-surface-container px-2.5 py-1 rounded-full border border-outline-variant/30">
-              +{routine.pointsReward} pts
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-serif font-semibold text-primary bg-surface-container px-2.5 py-1 rounded-full border border-outline-variant/30">
+                +{routine.pointsReward} pts
+              </span>
+              <span className="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
+            </div>
           </div>
         ))}
       </div>
+
+      {/* Routine Toast Feedback */}
+      {toastMessage && (
+        <div className="p-3 rounded-xl bg-secondary-container text-on-secondary-container flex items-center gap-2 text-xs font-medium animate-fade-in shadow-md">
+          <span className="material-symbols-outlined text-secondary text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+            verified
+          </span>
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Claimed Reward Voucher Modal */}
+      {activeVoucher && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-sm animate-fade-in">
+          <div className="relative w-full max-w-xs p-5 rounded-3xl bg-surface shadow-2xl border border-surface-container-highest space-y-4 text-center">
+            <button
+              onClick={() => setActiveVoucher(null)}
+              className="absolute top-4 right-4 text-outline hover:text-on-surface p-1"
+            >
+              ✕
+            </button>
+
+            <div className="w-14 h-14 rounded-2xl bg-primary-container text-on-primary flex items-center justify-center mx-auto shadow-md">
+              <span className="material-symbols-outlined text-[28px]">{activeVoucher.reward.icon}</span>
+            </div>
+
+            <div className="space-y-0.5">
+              <span className="text-[10px] uppercase tracking-widest text-secondary font-bold">
+                Pass Entitlement Claimed
+              </span>
+              <h3 className="font-serif text-xl font-semibold text-on-surface">
+                {activeVoucher.reward.title}
+              </h3>
+              <p className="text-xs text-on-surface-variant">{activeVoucher.reward.subtitle}</p>
+            </div>
+
+            {/* Attendant Scan Plaque */}
+            <div className="p-3 bg-surface-container-low rounded-2xl border border-outline-variant/30 space-y-2">
+              <span className="text-[10px] uppercase font-bold text-outline block">
+                Carrel Attendant Scan Token
+              </span>
+              <div className="p-2 bg-surface-container-lowest rounded-xl flex items-center justify-center border border-outline-variant/20 shadow-inner">
+                {/* Minimal Barcode Graphic */}
+                <div className="flex items-center gap-1 h-8">
+                  {[2, 4, 1, 3, 2, 5, 1, 3, 4, 2, 1, 4, 2].map((w, i) => (
+                    <span key={i} className="bg-on-surface h-full rounded-xs" style={{ width: `${w * 2}px` }} />
+                  ))}
+                </div>
+              </div>
+              <p className="font-mono text-xs font-bold text-primary">{activeVoucher.serialCode}</p>
+              <p className="text-[10px] text-on-surface-variant">
+                Present to carrel attendant at {activeVoucher.reward.locationAccess}.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                showToast(`Pass token ${activeVoucher.serialCode} saved to Active Entitlements`);
+                setActiveVoucher(null);
+              }}
+              className="w-full py-3 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-md hover:bg-primary-container active:scale-95 transition-all cursor-pointer"
+            >
+              Done · Saved to Pass
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Footer Bylaw Stamp */}
       <div className="text-center pt-2 pb-4 space-y-1 opacity-75">

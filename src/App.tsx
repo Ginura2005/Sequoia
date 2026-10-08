@@ -305,14 +305,14 @@ export function App() {
       showBack={isSubPage}
       onBack={handleBack}
       title={getSubPageTitle()}
-      hideNav={currentRoute === 'check-in'}
+      hideNav={['check-in', 'space-detail', 'booking', 'booking-confirmation'].includes(currentRoute)}
       userName={student.name}
       isAuthenticated={isAuthenticated}
       onAuthClick={() => setShowAuthModal(true)}
     >
       {/* Global Notification Toast */}
       {toastMessage && (
-        <div className="fixed top-18 inset-x-4 z-50 max-w-sm mx-auto p-3 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-between shadow-xl border border-secondary/30 animate-fade-in">
+        <div className="fixed top-[calc(4.75rem+env(safe-area-inset-top,0px))] inset-x-4 z-50 max-w-sm mx-auto p-3 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-between shadow-xl border border-secondary/30 animate-fade-in">
           <div className="flex items-center gap-2 text-xs font-semibold">
             <span className="material-symbols-outlined text-secondary text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
               verified
@@ -412,6 +412,7 @@ export function App() {
       {currentRoute === 'check-in' && (
         <CheckInPage
           booking={activeBooking}
+          student={student}
           onEndSession={handleEndSession}
           onOrderPerk={() => navigateTo('benefits')}
         />
@@ -478,6 +479,8 @@ export function App() {
           onViewBooking={(_bookingId) => navigateTo('booking-confirmation')}
           onNavigateToCafe={() => navigateTo('cafe')}
           onNavigateToAdmin={() => navigateTo('admin')}
+          onUpdateStudent={(updated) => setStudent(updated)}
+          onShowToast={showGlobalToast}
         />
       )}
 

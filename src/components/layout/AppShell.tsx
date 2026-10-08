@@ -47,7 +47,15 @@ export const AppShell: React.FC<AppShellProps> = ({
         />
 
         {/* Main Content Area */}
-        <main className={`flex-1 flex flex-col relative w-full pt-16 ${hideNav ? 'pb-safe' : 'pb-24'}`}>
+        <main
+          className={`flex-1 flex flex-col relative w-full pt-[calc(4rem+env(safe-area-inset-top,0px))] ${
+            hideNav
+              ? 'pb-safe'
+              : currentTab === 'spaces'
+              ? 'pb-0'
+              : 'pb-24'
+          }`}
+        >
           {children}
         </main>
 

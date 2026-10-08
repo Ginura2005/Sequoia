@@ -165,7 +165,7 @@ export const SpaceDetailPage: React.FC<SpaceDetailPageProps> = ({
       </div>
 
       {/* Floating Bottom Action Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto p-4 bg-surface/90 backdrop-blur-xl border-t border-surface-container-highest/60 pb-safe shadow-lg">
+      <div className="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-surface/90 backdrop-blur-xl border-t border-x border-surface-container-highest/60 shadow-lg">
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"

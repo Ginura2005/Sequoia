@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Benefit } from '../models/types';
+import { generateConcessionToken, markTokenAsRedeemed, ConcessionToken } from '../utils/voucherSecurity';
+import { haptics } from '../utils/haptics';
 
 interface BenefitDetailPageProps {
   benefit: Benefit;
@@ -11,14 +13,32 @@ export const BenefitDetailPage: React.FC<BenefitDetailPageProps> = ({
 }) => {
   const [secondsRemaining, setSecondsRemaining] = useState(600); // 10 minutes window
   const [isActivated, setIsActivated] = useState(false);
+  const [token, setToken] = useState<ConcessionToken | null>(null);
+  const [isClaimedByStaff, setIsClaimedByStaff] = useState(false);
 
   useEffect(() => {
-    if (!isActivated) return;
+    if (!isActivated || isClaimedByStaff) return;
     const timer = setInterval(() => {
       setSecondsRemaining((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [isActivated]);
+  }, [isActivated, isClaimedByStaff]);
+
+  const handleActivate = () => {
+    haptics.vibrate([40, 60]);
+    haptics.playCalibrationChime(528, 0.5);
+    const newToken = generateConcessionToken(benefit.id, 'student-maya', 10);
+    setToken(newToken);
+    setIsActivated(true);
+  };
+
+  const handleStaffClaim = () => {
+    if (token) {
+      markTokenAsRedeemed(token.serial);
+      setIsClaimedByStaff(true);
+      haptics.vibrate([60, 40, 80]);
+    }
+  };
 
   const formatCountdown = (secs: number) => {
     const mins = Math.floor(secs / 60)
@@ -72,24 +92,64 @@ export const BenefitDetailPage: React.FC<BenefitDetailPageProps> = ({
             <span>Activation Window</span>
           </div>
           <span className="font-mono text-sm font-bold text-primary">
-            {isActivated ? formatCountdown(secondsRemaining) : '10 Minutes'}
+            {isClaimedByStaff
+              ? 'REDEEMED'
+              : isActivated
+              ? formatCountdown(secondsRemaining)
+              : '10 Minutes'}
           </span>
         </div>
 
-        {/* Activate Button */}
+        {/* Token Serial & Anti-Fraud Seal when active */}
+        {isActivated && token && !isClaimedByStaff && (
+          <div className="w-full p-3 rounded-xl bg-surface-container-lowest border border-primary/20 space-y-1.5 animate-fade-in text-left">
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] uppercase tracking-wider text-outline font-semibold">
+                Single-Use Token
+              </span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-secondary-container text-secondary font-bold animate-pulse">
+                Anti-Screenshot Live
+              </span>
+            </div>
+            <p className="font-mono text-sm font-bold text-primary tracking-wider text-center py-1">
+              {token.serial}
+            </p>
+            <p className="text-[10px] text-on-surface-variant text-center">
+              Verification PIN: <strong className="font-mono">{token.verificationCode}</strong>
+            </p>
+          </div>
+        )}
+
+        {/* Activation & Redemption Buttons */}
         {!isActivated ? (
           <button
             type="button"
-            onClick={() => setIsActivated(true)}
-            className="w-full py-3.5 px-4 rounded-xl bg-primary text-on-primary font-semibold text-xs tracking-wide shadow-md hover:bg-primary-container active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            onClick={handleActivate}
+            className="w-full py-3.5 px-4 rounded-xl bg-primary text-on-primary font-semibold text-xs tracking-wide shadow-md hover:bg-primary-container active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">verified</span>
             <span>Activate voucher at counter</span>
           </button>
+        ) : !isClaimedByStaff ? (
+          <div className="w-full space-y-2">
+            <div className="w-full p-2.5 rounded-xl bg-secondary-container/80 text-secondary text-xs font-semibold flex items-center justify-center gap-2 animate-fade-in">
+              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
+              <span>Present to Barista Fellow · Active</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleStaffClaim}
+              className="w-full py-2.5 rounded-xl bg-surface-container-high text-on-surface text-xs font-semibold hover:bg-surface-container-highest border border-outline-variant/40 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              Confirm Counter Redemption
+            </button>
+          </div>
         ) : (
-          <div className="w-full p-3 rounded-xl bg-secondary-container/80 text-secondary text-xs font-semibold flex items-center justify-center gap-2 animate-fade-in">
-            <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
-            <span>Present to Barista Fellow · Active</span>
+          <div className="w-full p-3 rounded-xl bg-surface-container-high text-on-surface text-xs font-semibold flex items-center justify-center gap-2 animate-fade-in border border-outline-variant/40">
+            <span className="material-symbols-outlined text-secondary text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+              check_circle
+            </span>
+            <span>Voucher Claim Confirmed &amp; Stamped</span>
           </div>
         )}
       </div>

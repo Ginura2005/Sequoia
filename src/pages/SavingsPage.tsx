@@ -11,6 +11,11 @@ export const SavingsPage: React.FC<SavingsPageProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
 
+  const totalSavings = student.stats.monthlySavingsLkr;
+  const deskSavings = Math.round(totalSavings * 0.48);
+  const roasterySavings = Math.round(totalSavings * 0.38);
+  const printSavings = Math.max(0, totalSavings - deskSavings - roasterySavings);
+
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
@@ -24,6 +29,41 @@ export const SavingsPage: React.FC<SavingsPageProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     }
+  };
+
+  const handleExportStatement = () => {
+    const reportText = [
+      '==================================================',
+      '      SEQUOIA STUDY FELLOWSHIP SCHOLASTIC LEDGER   ',
+      '==================================================',
+      `Fellow: ${student.name} (${student.memberId})`,
+      `Institution: ${student.university} · ${student.faculty}`,
+      `Billing Cycle: Current Month`,
+      '--------------------------------------------------',
+      `Total Monthly Savings: LKR ${totalSavings.toLocaleString()}`,
+      `Hours Focused: ${student.stats.monthlyHoursFocused}h logged in quiet zones`,
+      `Focus Sessions: ${student.stats.sessionsCount} sessions`,
+      `Sequoia Points: ${student.stats.totalPoints} pts`,
+      '--------------------------------------------------',
+      `Breakdown:`,
+      `  • Desk Sessions & Carrels:         LKR ${deskSavings.toLocaleString()}`,
+      `  • Collegiate Roastery Concessions: LKR ${roasterySavings.toLocaleString()}`,
+      `  • Archival Paper & Printing:       LKR ${printSavings.toLocaleString()}`,
+      '--------------------------------------------------',
+      `Certified under Sequoia Cinnamon Gardens Chapter Charter.`,
+      `Generated: ${new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+      '==================================================',
+    ].join('\n');
+
+    const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sequoia-scholastic-ledger-${student.memberId}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -95,7 +135,7 @@ export const SavingsPage: React.FC<SavingsPageProps> = ({
               </div>
             </div>
             <span className="font-serif text-base font-semibold text-primary">
-              LKR 1,420
+              LKR {deskSavings.toLocaleString()}
             </span>
           </div>
           <div className="pt-2 border-t border-surface-container-highest/60 flex items-center justify-between text-[11px] text-outline">
@@ -116,12 +156,12 @@ export const SavingsPage: React.FC<SavingsPageProps> = ({
                   Collegiate Roastery &amp; Tea Perks
                 </h3>
                 <p className="text-[11px] text-on-surface-variant">
-                  8 daily pour-overs claimed during sessions
+                  {Math.max(1, student.stats.sessionsCount)} daily pour-overs claimed during sessions
                 </p>
               </div>
             </div>
             <span className="font-serif text-base font-semibold text-primary">
-              LKR 2,280
+              LKR {roasterySavings.toLocaleString()}
             </span>
           </div>
           <div className="pt-2 border-t border-surface-container-highest/60 flex items-center justify-between text-[11px] text-outline">
@@ -142,12 +182,12 @@ export const SavingsPage: React.FC<SavingsPageProps> = ({
                   Archival Printing &amp; Binding
                 </h3>
                 <p className="text-[11px] text-on-surface-variant">
-                  32 cotton rag thesis draft pages
+                  Complimentary cotton rag thesis draft quota
                 </p>
               </div>
             </div>
             <span className="font-serif text-base font-semibold text-primary">
-              LKR 640
+              LKR {printSavings.toLocaleString()}
             </span>
           </div>
           <div className="pt-2 border-t border-surface-container-highest/60 flex items-center justify-between text-[11px] text-outline">
@@ -157,15 +197,24 @@ export const SavingsPage: React.FC<SavingsPageProps> = ({
         </div>
       </div>
 
-      {/* Share / Export Action */}
-      <div className="pt-2">
+      {/* Share / Export Actions */}
+      <div className="grid grid-cols-2 gap-2 pt-2">
         <button
           type="button"
           onClick={handleShare}
-          className="w-full py-3.5 px-4 rounded-full bg-surface-container-high text-on-surface text-xs font-semibold shadow-sm flex items-center justify-center gap-2 hover:bg-surface-container-highest active:scale-95 transition-all border border-outline-variant/40"
+          className="py-3.5 px-3 rounded-full bg-surface-container-high text-on-surface text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5 hover:bg-surface-container-highest active:scale-95 transition-all border border-outline-variant/40 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px] text-primary">share</span>
-          <span>{copied ? 'Ledger copied to clipboard!' : 'Share Scholastic Ledger'}</span>
+          <span className="material-symbols-outlined text-[17px] text-primary">share</span>
+          <span>{copied ? 'Copied!' : 'Share Ledger'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleExportStatement}
+          className="py-3.5 px-3 rounded-full bg-surface-container-high text-on-surface text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5 hover:bg-surface-container-highest active:scale-95 transition-all border border-outline-variant/40 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[17px] text-secondary">download</span>
+          <span>Export Report</span>
         </button>
       </div>
     </div>

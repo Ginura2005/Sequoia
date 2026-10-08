@@ -36,11 +36,11 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
 
   return (
     <nav
-      className="fixed bottom-0 inset-x-0 z-40 pb-safe bg-surface/92 backdrop-blur-xl border-t border-surface-container-highest/60 shadow-[0_-2px_12px_rgba(52,38,32,0.05)] transition-all"
+      className="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto pb-safe bg-surface/92 backdrop-blur-xl border-t border-x border-surface-container-highest/60 shadow-[0_-2px_12px_rgba(52,38,32,0.05)] transition-all"
       role="navigation"
       aria-label="Primary mobile navigation"
     >
-      <div className="max-w-md mx-auto flex items-center justify-around h-16 px-2">
+      <div className="w-full flex items-center justify-around h-16 px-2">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
 

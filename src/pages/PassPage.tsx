@@ -347,7 +347,9 @@ export const PassPage: React.FC<PassPageProps> = ({
         {student.activeEntitlements.map((ent) => (
           <div
             key={ent.id}
-            className="flex items-center justify-between p-3 rounded-2xl bg-surface-container-low border border-outline-variant/30 shadow-sm"
+            onClick={() => setSelectedEntitlement(ent)}
+            className="flex items-center justify-between p-3 rounded-2xl bg-surface-container-low border border-outline-variant/30 shadow-sm cursor-pointer hover:bg-surface-container transition-all active:scale-[0.99]"
+            title="Tap to view access credentials"
           >
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface shadow-inner">
@@ -358,12 +360,130 @@ export const PassPage: React.FC<PassPageProps> = ({
                 <span className="text-[11px] text-outline block">{ent.subtitle}</span>
               </div>
             </div>
-            <span className="text-[10px] text-secondary bg-surface-container-lowest px-2 py-0.5 rounded-full font-semibold shadow-sm">
-              {ent.badge}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] text-secondary bg-surface-container-lowest px-2 py-0.5 rounded-full font-semibold shadow-sm">
+                {ent.badge}
+              </span>
+              <span className="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
+            </div>
           </div>
         ))}
       </div>
+
+      {/* Verifiable Credential & NFC Beacon Modal */}
+      {showCredentialModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-sm animate-fade-in">
+          <div className="relative w-full max-w-xs p-5 rounded-3xl bg-surface shadow-2xl border border-surface-container-highest space-y-4 text-center">
+            <button
+              onClick={() => setShowCredentialModal(false)}
+              className="absolute top-4 right-4 text-outline hover:text-on-surface p-1"
+            >
+              ✕
+            </button>
+
+            <div className="flex flex-col items-center">
+              <span className="text-[10px] uppercase tracking-widest text-primary font-bold">
+                Digital Credential Token
+              </span>
+              <h3 className="font-serif text-xl font-semibold text-on-surface mt-0.5">
+                {student.name}
+              </h3>
+              <p className="text-xs text-on-surface-variant">{student.university}</p>
+            </div>
+
+            {/* High-Contrast Large Verifiable Token QR Well */}
+            <div className="p-3 bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-inner inline-block mx-auto">
+              <div className="w-40 h-40 flex items-center justify-center">
+                <svg className="w-full h-full text-on-surface" viewBox="0 0 100 100" fill="none">
+                  <rect x="8" y="8" width="28" height="28" rx="4" className="fill-current text-primary-container" />
+                  <rect x="13" y="13" width="18" height="18" rx="2" className="fill-surface-container-lowest" />
+                  <rect x="18" y="18" width="8" height="8" rx="1.5" className="fill-current text-primary-container" />
+
+                  <rect x="64" y="8" width="28" height="28" rx="4" className="fill-current text-primary-container" />
+                  <rect x="69" y="13" width="18" height="18" rx="2" className="fill-surface-container-lowest" />
+                  <rect x="74" y="18" width="8" height="8" rx="1.5" className="fill-current text-primary-container" />
+
+                  <rect x="8" y="64" width="28" height="28" rx="4" className="fill-current text-primary-container" />
+                  <rect x="13" y="69" width="18" height="18" rx="2" className="fill-surface-container-lowest" />
+                  <rect x="18" y="74" width="8" height="8" rx="1.5" className="fill-current text-primary-container" />
+
+                  {/* Matrix */}
+                  <rect x="42" y="12" width="8" height="8" rx="2" className="fill-current text-secondary" />
+                  <rect x="42" y="26" width="16" height="8" rx="2" className="fill-current text-on-surface" />
+                  <rect x="42" y="42" width="16" height="16" rx="3" className="fill-current text-primary" />
+                  <rect x="64" y="42" width="12" height="8" rx="2" className="fill-current text-on-surface" />
+                  <rect x="12" y="42" width="16" height="8" rx="2" className="fill-current text-on-surface" />
+                  <rect x="42" y="66" width="8" height="22" rx="2" className="fill-current text-on-surface" />
+                  <rect x="58" y="66" width="28" height="8" rx="2" className="fill-current text-secondary" />
+                  <rect x="68" y="80" width="18" height="8" rx="2" className="fill-current text-primary" />
+                </svg>
+              </div>
+            </div>
+
+            <div className="space-y-0.5">
+              <span className="font-mono text-xs font-semibold text-primary block">
+                TOKEN: {student.memberId}·VERIFIED
+              </span>
+              <span className="text-[10px] text-outline block">
+                Cryptographically Signed · Valid 2026/27 Academic Term
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={nfcBroadcasting}
+              onClick={handleBroadcastNfc}
+              className="w-full py-3 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-md hover:bg-primary-container flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">contactless</span>
+              <span>{nfcBroadcasting ? 'Broadcasting Beacon...' : 'Transmit NFC Reader Signal'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sanctuary Entitlement Detail Drawer */}
+      {selectedEntitlement && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-sm animate-fade-in">
+          <div className="relative w-full max-w-xs p-5 rounded-3xl bg-surface shadow-2xl border border-surface-container-highest space-y-4 text-center">
+            <button
+              onClick={() => setSelectedEntitlement(null)}
+              className="absolute top-4 right-4 text-outline hover:text-on-surface p-1"
+            >
+              ✕
+            </button>
+
+            <div className="w-12 h-12 rounded-full bg-secondary-container text-secondary flex items-center justify-center mx-auto">
+              <span className="material-symbols-outlined text-[24px]">{selectedEntitlement.icon}</span>
+            </div>
+
+            <div className="space-y-1">
+              <h3 className="font-serif text-lg font-semibold text-on-surface">
+                {selectedEntitlement.title}
+              </h3>
+              <p className="text-xs text-on-surface-variant">{selectedEntitlement.subtitle}</p>
+            </div>
+
+            <div className="p-3 bg-surface-container-low rounded-xl border border-outline-variant/30 text-left space-y-1">
+              <span className="text-[10px] uppercase font-bold text-outline block">Passcode / Beacon</span>
+              <p className="font-mono text-xs font-bold text-primary">#9284-SEC · Cinnamon Gardens Hub</p>
+              <p className="text-[10px] text-on-surface-variant">Entrance turnstiles calibrate automatically upon NFC proximity.</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText('#9284-SEC');
+                showToast('Carrel key passcode copied to clipboard');
+                setSelectedEntitlement(null);
+              }}
+              className="w-full py-2.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high border border-outline-variant/40 active:scale-95 transition-all cursor-pointer"
+            >
+              Copy Passcode Key
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

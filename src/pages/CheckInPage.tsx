@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Booking } from '../models/types';
+import { Booking, StudentProfile } from '../models/types';
 import { ambientSound } from '../utils/audioMask';
 import { haptics } from '../utils/haptics';
 import { acousticMeter, AcousticReading } from '../utils/acousticMeter';
 
 interface CheckInPageProps {
   booking: Booking;
+  student?: StudentProfile;
   onEndSession: (minutesFocused: number, pointsEarned: number) => void;
   onOrderPerk: () => void;
 }
 
 export const CheckInPage: React.FC<CheckInPageProps> = ({
   booking,
+  student,
   onEndSession,
   onOrderPerk,
 }) => {
@@ -23,7 +25,7 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
   const [showEndModal, setShowEndModal] = useState(false);
 
   // Acoustic Decibel Telemetry (Live mic or calibrated baseline)
-  const [useLiveMic, setUseLiveMic] = useState(false);
+  const [useLiveMic, setUseLiveMic] = useState(() => Boolean(student?.settings?.liveMicMeter));
   const [acousticReading, setAcousticReading] = useState<AcousticReading>({
     db: 35.4,
     isLiveMic: false,
@@ -36,6 +38,13 @@ export const CheckInPage: React.FC<CheckInPageProps> = ({
     const saved = localStorage.getItem('sequoia_sound_volume');
     return saved ? parseFloat(saved) : 0.15;
   });
+
+  useEffect(() => {
+    if (student?.settings?.ambientAutoPlay) {
+      ambientSound.play('library', soundVolume);
+      setSoundMode('library');
+    }
+  }, []);
 
   // Focus timer interval
   useEffect(() => {

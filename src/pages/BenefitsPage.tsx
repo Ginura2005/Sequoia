@@ -107,7 +107,11 @@ export const BenefitsPage: React.FC<BenefitsPageProps> = ({
             </div>
             <button
               type="button"
-              className="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-sm active:scale-95"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectBenefit(featuredBenefit.id);
+              }}
+              className="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer hover:bg-primary-container"
             >
               Present Pass
             </button>
@@ -156,7 +160,11 @@ export const BenefitsPage: React.FC<BenefitsPageProps> = ({
               </span>
               <button
                 type="button"
-                className="px-3.5 py-1 rounded-full bg-surface-container-lowest text-on-surface font-semibold text-xs shadow-sm border border-outline-variant/30 hover:bg-white active:scale-95 transition-all"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectBenefit(benefit.id);
+                }}
+                className="px-3.5 py-1 rounded-full bg-surface-container-lowest text-on-surface font-semibold text-xs shadow-sm border border-outline-variant/30 hover:bg-white active:scale-95 transition-all cursor-pointer"
               >
                 Redeem
               </button>

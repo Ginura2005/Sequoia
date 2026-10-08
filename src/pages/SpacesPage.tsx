@@ -83,7 +83,7 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
   };
 
   return (
-    <div className="relative flex flex-col w-full h-[calc(100vh-4rem)] overflow-hidden">
+    <div className="relative flex flex-col w-full flex-1 h-[calc(100dvh-8rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] min-h-[calc(100vh-8rem)] overflow-hidden">
       {/* Top Search & Filter Bar */}
       <div className="relative z-20 px-4 pt-3 pb-2 bg-surface/90 backdrop-blur-md border-b border-surface-container-highest/40 flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
@@ -401,7 +401,7 @@ export const SpacesPage: React.FC<SpacesPageProps> = ({
         </div>
       ) : (
         /* LIST VIEW */
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 pb-24">
+        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 pb-6">
           {filteredVenues.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-center text-on-surface-variant">
               <span className="material-symbols-outlined text-4xl text-outline mb-2">
