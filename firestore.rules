@@ -1,83 +1,112 @@
 rules_version = '2';
+
+// Locked-down rules for Sequoia.
+//
+// - Catalog data (venues, benefits, rewards, ways_to_earn) is public to read, admin-only to write.
+// - Students, users and bookings belong to the signed-in user who owns them. Admins can see all of them.
+// - Admins are listed in /admins, keyed by email with "@" and "." replaced by "_"
+//   (same scheme as adminService.ts). The super admin is the account in SUPER_ADMIN_EMAIL.
+// - Café portal staff must sign in with an admin account to check bookings in.
+//
+// Deploy with: firebase deploy --only firestore:rules
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Students and User Profiles
-    match /users/{userId} {
-      allow read: if true;
-      allow write: if true;
+
+    function signedIn() {
+      return request.auth != null;
     }
 
-    match /students/{studentId} {
-      allow read: if true;
-      allow write: if true;
+    function verifiedEmail() {
+      return signedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
     }
 
-    // Bookings & Carrel Reservations across Chapter Network
-    match /bookings/{bookingId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    function isSuperAdmin() {
+      return verifiedEmail()
+        && request.auth.token.email.lower() == 'buddilaginura@gmail.com';
     }
 
-    // Partner Cafes, Restaurants, and Sanctuaries
+    function isAdmin() {
+      return isSuperAdmin()
+        || (verifiedEmail()
+            && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower().replace('[@.]', '_'))));
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Catalog
     match /venues/{venueId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
-
-    // Network Administrators & Delegation (buddilaginura@gmail.com)
-    match /admins/{adminId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // Student Peer Feedback & Reviews
-    match /feedbacks/{feedbackId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // Hardware Decibel Acoustic Inspection Audits
-    match /audits/{auditId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // Barista Concession Redemptions & Anti-Fraud Vouchers
-    match /concessions/{concessionId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    match /redemptions/{redemptionId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // Real-Time Carrel Occupancy & Presence Telemetry
-    match /presence/{presenceId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // Benefits & Student Concessions
     match /benefits/{benefitId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
-
-    // Scholastic Rewards
     match /rewards/{rewardId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
-
-    // Routines & Ways to Earn
     match /ways_to_earn/{routineId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
+    }
+
+    // People
+    match /students/{studentId} {
+      allow read, write: if isOwner(studentId) || isAdmin();
+    }
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    // Bookings: a student can only create, read and change their own.
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.userId == request.auth.uid
+            && request.resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // Students can leave feedback; only admins read it.
+    match /feedbacks/{feedbackId} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Staff-only records
+    match /audits/{auditId} {
+      allow read, write: if isAdmin();
+    }
+    match /concessions/{concessionId} {
+      allow read, write: if isAdmin();
+    }
+    match /redemptions/{redemptionId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Live occupancy: anyone can see it, signed-in users can update it.
+    match /presence/{presenceId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    // Admin list: admins can see it, only the super admin can change it.
+    match /admins/{adminId} {
+      allow read: if isAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
